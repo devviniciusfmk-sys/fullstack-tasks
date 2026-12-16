@@ -933,9 +933,14 @@ kbd {
   opacity: 1;
 }
 
+.task-children {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
 .subtasks {
   list-style: none;
-  margin: 6px 0 0 -4px;
+  margin: 6px 0 0 -6px;
   padding: 0;
 }
 

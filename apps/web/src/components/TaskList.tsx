@@ -259,27 +259,6 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
             ) : null}
           </div>
         ) : null}
-        {subtasks.length > 0 ? (
-          <ul className="subtasks">
-            {subtasks.map((sub) => (
-              <TaskRow
-                key={sub.id}
-                task={sub}
-                subtasks={[]}
-                focusCount={0}
-                highlighted={false}
-                {...actions}
-              />
-            ))}
-          </ul>
-        ) : null}
-        {addingSub ? (
-          <SubtaskForm
-            parent={task}
-            onAdd={(title) => actions.onAddSubtask(task, title)}
-            onClose={() => setAddingSub(false)}
-          />
-        ) : null}
       </div>
       <div className="task-side">
         {task.status === "in_progress" ? <span className="status-tag">In progress</span> : null}
@@ -287,7 +266,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
           {!done && !isSubtask ? (
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn hide-sm"
               onClick={() =>
                 actions.onStatusChange(task, task.status === "in_progress" ? "todo" : "in_progress")
               }
@@ -300,7 +279,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
           {!done ? (
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn hide-sm"
               onClick={() => actions.onFocus(task)}
               aria-label={`Focus on ${task.title}`}
               title="Focus timer"
@@ -322,7 +301,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
           {!isSubtask && !done ? (
             <button
               type="button"
-              className="icon-btn hide-sm"
+              className="icon-btn"
               onClick={() => setEditing(true)}
               aria-label={`Edit ${task.title}`}
               title="Edit"
@@ -333,6 +312,31 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
           <DeleteButton label={task.title} onDelete={() => actions.onDelete(task)} />
         </div>
       </div>
+      {subtasks.length > 0 || addingSub ? (
+        <div className="task-children">
+          {subtasks.length > 0 ? (
+            <ul className="subtasks">
+              {subtasks.map((sub) => (
+                <TaskRow
+                  key={sub.id}
+                  task={sub}
+                  subtasks={[]}
+                  focusCount={0}
+                  highlighted={false}
+                  {...actions}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {addingSub ? (
+            <SubtaskForm
+              parent={task}
+              onAdd={(title) => actions.onAddSubtask(task, title)}
+              onClose={() => setAddingSub(false)}
+            />
+          ) : null}
+        </div>
+      ) : null}
     </li>
   );
 }
