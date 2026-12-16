@@ -17,11 +17,18 @@ done
 
 grep -q '```mermaid' README.md || err "README has no Mermaid diagram"
 
-ls docs/screenshots/*.png >/dev/null 2>&1 || err "no real screenshot in docs/screenshots/"
+shots=$(git ls-files 'docs/screenshots/*.png')
+[ -n "$shots" ] || err "no screenshot committed in docs/screenshots/"
 
-# Every image the README shows must exist.
+# Each committed screenshot must really be a PNG, not an empty or renamed file.
+for img in $shots; do
+  [ "$(head -c 8 "$img" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] ||
+    err "not a PNG image: $img"
+done
+
+# Every image the README shows must be committed, not just on this disk.
 for img in $(grep -oE '\(docs/screenshots/[^)]+\.png\)' README.md | tr -d '()'); do
-  [ -f "$img" ] || err "README shows a missing image: $img"
+  git ls-files --error-unmatch "$img" >/dev/null 2>&1 || err "README shows an image that is not committed: $img"
 done
 
 docs=$(git ls-files '*.md' | grep -v '^\.github/')
