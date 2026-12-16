@@ -46,7 +46,7 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
         onClick={onDemo}
         disabled={busy}
       >
-        <Play className="i i-sm" aria-hidden="true" />
+        <Play className="i i-sm ia-nudge" aria-hidden="true" />
         Try the demo — no account needed
       </button>
       <p className="divider">or with email</p>
@@ -103,9 +103,9 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
           disabled={busy}
         >
           {mode === "login" ? (
-            <LogIn className="i i-sm" aria-hidden="true" />
+            <LogIn className="i i-sm ia-nudge" aria-hidden="true" />
           ) : (
-            <UserPlus className="i i-sm" aria-hidden="true" />
+            <UserPlus className="i i-sm ia-pop" aria-hidden="true" />
           )}
           {mode === "login" ? "Log in" : "Create account"}
         </button>

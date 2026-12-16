@@ -256,21 +256,6 @@ kbd {
   gap: 8px;
 }
 
-.brand-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  background: var(--ink);
-  color: var(--bg);
-}
-
-.brand-mark svg {
-  width: 15px;
-  height: 15px;
-}
-
 .brand-name {
   font-weight: 600;
   font-size: 15px;

@@ -58,7 +58,7 @@ export function DeleteButton({ label, onDelete }: DeleteButtonProps) {
       aria-label={`Delete ${label}`}
       title="Delete"
     >
-      <Trash2 className="i" />
+      <Trash2 className="i ia-shake" />
     </button>
   );
 }

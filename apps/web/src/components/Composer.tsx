@@ -142,7 +142,7 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
           );
         })}
         <label className="chip chip-date" title="Pick a date">
-          <CalendarDays className="i i-sm" aria-hidden="true" />
+          <CalendarDays className="i i-sm ia-flip" aria-hidden="true" />
           <span className="sr-only">Due date</span>
           <input
             type="date"
@@ -158,7 +158,7 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
           onClick={nextRepeat}
           title="Click to change how it repeats"
         >
-          <Repeat className="i i-sm" aria-hidden="true" />
+          <Repeat className="i i-sm ia-spin" aria-hidden="true" />
           {REPEAT_NAMES[repeat]}
         </button>
         <span className="spacer" />

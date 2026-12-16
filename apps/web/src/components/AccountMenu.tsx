@@ -124,12 +124,12 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
             </form>
           ) : (
             <button type="button" className="menu-item" onClick={startEditing}>
-              <Pencil className="i" />
+              <Pencil className="i ia-tilt" />
               Change display name
             </button>
           )}
           <button type="button" className="menu-item" onClick={onLogout}>
-            <LogOut className="i" />
+            <LogOut className="i ia-nudge" />
             Log out
           </button>
         </div>

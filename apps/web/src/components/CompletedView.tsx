@@ -74,7 +74,7 @@ export function CompletedView({ tasks, onToggleDone, onDelete, highlightId }: Co
                         aria-label={`Reopen "${task.title}"`}
                         title="Reopen"
                       >
-                        <Undo2 className="i" />
+                        <Undo2 className="i ia-back" />
                       </button>
                       <DeleteButton label={task.title} onDelete={() => onDelete(task)} />
                     </div>

@@ -1,0 +1,156 @@
+/* Motion: the logo and small icon animations used across the app.
+   Every animation here is a hint, never needed to understand the screen,
+   and all of it turns off with "reduce motion" in the OS. */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Logo ------------------------------------------------------------------ */
+
+.logo-mark {
+  flex: none;
+  display: block;
+}
+
+.logo-bg {
+  fill: var(--accent);
+}
+
+.logo-stroke {
+  stroke: var(--accent-ink);
+}
+
+.logo-draw .logo-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: logo-draw 0.6s var(--ease-out) 0.15s forwards;
+}
+
+.logo-draw .logo-head {
+  animation-delay: 0.6s;
+  animation-duration: 0.35s;
+}
+
+@keyframes logo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.brand:hover .logo-head {
+  animation: logo-nudge 0.5s var(--ease-spring);
+}
+
+@keyframes logo-nudge {
+  40% {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+/* Icons -----------------------------------------------------------------
+   Each icon gets a gesture that matches what it means: the sun turns, the
+   inbox takes something in, the trash can shakes. The class on the icon
+   (ia-spin, ia-drop...) picks the gesture; it runs on hover or keyboard
+   focus of the button or link that holds the icon. */
+
+[class*="ia-"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.35s var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-spin {
+    transform: rotate(45deg);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-tilt {
+    transform: rotate(-16deg) scale(1.06);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-drop {
+    animation: icon-drop 0.5s var(--ease-out);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-flip {
+    animation: icon-flip 0.5s var(--ease-out);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-shake {
+    animation: icon-shake 0.45s ease-in-out;
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-pop {
+    transform: scale(1.18);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-twinkle {
+    animation: icon-twinkle 0.6s var(--ease-out);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-nudge {
+    transform: translateX(3px);
+  }
+
+  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-back {
+    transform: rotate(-30deg);
+  }
+
+  @keyframes icon-drop {
+    30% {
+      transform: translateY(-3px);
+    }
+    60% {
+      transform: translateY(1px);
+    }
+  }
+
+  @keyframes icon-flip {
+    40% {
+      transform: rotateX(70deg);
+    }
+  }
+
+  @keyframes icon-shake {
+    20%,
+    60% {
+      transform: rotate(-12deg);
+    }
+    40%,
+    80% {
+      transform: rotate(10deg);
+    }
+  }
+
+  @keyframes icon-twinkle {
+    50% {
+      transform: scale(0.8) rotate(20deg);
+    }
+  }
+}
+
+/* A task checkbox pops when it gets checked. */
+.check-pop {
+  animation: check-pop 0.35s var(--ease-spring);
+}
+
+@keyframes check-pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-draw .logo-stroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  [class*="ia-"],
+  .check-pop {
+    transition: none;
+    animation: none;
+  }
+}
