@@ -15,6 +15,12 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      # Photo import (D14). Without a key the feature is off and the camera
+      # button is hidden. The key is set in the Render dashboard only.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: PHOTO_DAILY_LIMIT
+        value: "10"
     healthCheckPath: /health
 
 # The old Render database (fullstack-tasks-db) is no longer used.
