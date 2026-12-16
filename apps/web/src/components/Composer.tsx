@@ -55,6 +55,11 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
       setPriority("medium");
       setDueDate(defaultDueDate);
       setRepeat("none");
+      // On phones the composer folds to one line when it loses focus. Fold
+      // it now, so it does not shrink under the user's next tap on the list.
+      if (window.matchMedia?.("(max-width: 760px)").matches) {
+        (document.activeElement as HTMLElement | null)?.blur();
+      }
     } finally {
       setBusy(false);
     }
