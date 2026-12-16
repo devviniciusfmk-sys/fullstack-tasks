@@ -50,84 +50,20 @@
 }
 
 /* Icons -----------------------------------------------------------------
-   Each icon gets a gesture that matches what it means: the sun turns, the
-   inbox takes something in, the trash can shakes. The class on the icon
-   (ia-spin, ia-drop...) picks the gesture; it runs on hover or keyboard
-   focus of the button or link that holds the icon. */
+   One quiet gesture for every icon: it grows a little when the button or
+   link that holds it is hovered or focused. A design review (M-020) found
+   the earlier per-icon spins and shakes too busy for a work tool. The
+   ia-* class names stay as the opt-in hook. */
 
 [class*="ia-"] {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 0.35s var(--ease-spring);
+  transition: transform 0.18s var(--ease-out);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-spin {
-    transform: rotate(45deg);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-tilt {
-    transform: rotate(-16deg) scale(1.06);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-drop {
-    animation: icon-drop 0.5s var(--ease-out);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-flip {
-    animation: icon-flip 0.5s var(--ease-out);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-shake {
-    animation: icon-shake 0.45s ease-in-out;
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-pop {
-    transform: scale(1.18);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-twinkle {
-    animation: icon-twinkle 0.6s var(--ease-out);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-nudge {
-    transform: translateX(3px);
-  }
-
-  :is(button, a, .l-card):is(:hover, :focus-visible) .ia-back {
-    transform: rotate(-30deg);
-  }
-
-  @keyframes icon-drop {
-    30% {
-      transform: translateY(-3px);
-    }
-    60% {
-      transform: translateY(1px);
-    }
-  }
-
-  @keyframes icon-flip {
-    40% {
-      transform: rotateX(70deg);
-    }
-  }
-
-  @keyframes icon-shake {
-    20%,
-    60% {
-      transform: rotate(-12deg);
-    }
-    40%,
-    80% {
-      transform: rotate(10deg);
-    }
-  }
-
-  @keyframes icon-twinkle {
-    50% {
-      transform: scale(0.8) rotate(20deg);
-    }
+  :is(button, a):is(:hover, :focus-visible) [class*="ia-"] {
+    transform: scale(1.08);
   }
 }
 
