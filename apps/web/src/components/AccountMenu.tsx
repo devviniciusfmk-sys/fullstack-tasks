@@ -1,6 +1,7 @@
-import { Check, LogOut, Pencil, X } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Bot, Check, LogOut, Pencil, X } from "lucide-react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { displayNameFor, initialsFor } from "../avatar";
+import { AgentDialog } from "./AgentDialog";
 
 interface AccountMenuProps {
   email: string;
@@ -20,7 +21,9 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
   const [name, setName] = useState(displayName ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [agentsOpen, setAgentsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   const label = displayNameFor(displayName, email);
   const initials = initialsFor(displayName, email);
@@ -46,6 +49,13 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+
+  // The menu item that opened the dialog is gone by then, so focus goes
+  // back to the avatar button.
+  const closeAgents = useCallback(() => {
+    setAgentsOpen(false);
+    buttonRef.current?.focus();
+  }, []);
 
   function startEditing(): void {
     setName(displayName ?? "");
@@ -73,6 +83,7 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
       <button
         type="button"
         className="account-btn"
+        ref={buttonRef}
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -128,12 +139,24 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
               Change display name
             </button>
           )}
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              setOpen(false);
+              setAgentsOpen(true);
+            }}
+          >
+            <Bot className="i ia-pop" />
+            Connect an AI agent
+          </button>
           <button type="button" className="menu-item" onClick={onLogout}>
             <LogOut className="i ia-nudge" />
             Log out
           </button>
         </div>
       ) : null}
+      {agentsOpen ? <AgentDialog onClose={closeAgents} /> : null}
     </div>
   );
 }
