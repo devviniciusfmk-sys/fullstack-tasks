@@ -95,9 +95,26 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
         await load();
       } catch (err) {
         setError(message(err, fallback));
+        // Undo any optimistic change by reloading what the server has.
+        void load();
       }
     },
     [load],
+  );
+
+  /**
+   * Status changes are optimistic: the checkbox flips right away and the
+   * server answer (or the reload after an error) settles the real state.
+   */
+  const changeStatus = useCallback(
+    (task: Task, status: TaskStatus) => {
+      const completedAt = status === "done" ? new Date().toISOString() : null;
+      setTasks((current) =>
+        current.map((t) => (t.id === task.id ? { ...t, status, completedAt } : t)),
+      );
+      return run(() => updateTask(task.id, { status }), "Could not update the task.");
+    },
+    [run],
   );
 
   const showUndo = useCallback((rootIds: number[], label: string) => {
@@ -126,14 +143,9 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
 
     create: (input: NewTaskInput) => run(() => createTask(input), "Could not create the task."),
 
-    setStatus: (task: Task, status: TaskStatus) =>
-      run(() => updateTask(task.id, { status }), "Could not update the task."),
+    setStatus: (task: Task, status: TaskStatus) => changeStatus(task, status),
 
-    toggleDone: (task: Task) =>
-      run(
-        () => updateTask(task.id, { status: task.status === "done" ? "todo" : "done" }),
-        "Could not update the task.",
-      ),
+    toggleDone: (task: Task) => changeStatus(task, task.status === "done" ? "todo" : "done"),
 
     edit: (task: Task, input: TaskEditInput) =>
       run(() => updateTask(task.id, input), "Could not update the task."),
