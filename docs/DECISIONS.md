@@ -58,3 +58,10 @@ Format: context → decision → cost.
 - **Decision:** A `deploy` job in CI runs the Vercel CLI after lint, tests, e2e and the docs check pass. `main` goes to production, pull requests get a preview. It needs one secret, `VERCEL_TOKEN`.
 - **Cost:** One more secret to rotate, and the deploy waits for the whole CI (about 3 minutes).
 - **Decided by:** Claude Code, approved by Vinicius
+
+## D9 · Move the database from Render to Neon (2026-12-16)
+
+- **Context:** The free Render Postgres expires on 2027-01-09. When it ends, the live demo loses its data and stops working.
+- **Decision:** A free Neon Postgres 18 in the same region as the API (Oregon). I copied the data once with `pg_dump` / `pg_restore` in a GitHub Actions run, so the passwords stayed in GitHub secrets. Row counts matched (2 users, 8 tasks). `render.yaml` now marks `DATABASE_URL` as `sync: false`, so a Blueprint sync never points it back to the old database.
+- **Cost:** One more provider account. The Neon free plan pauses the database when idle, so the first request after a pause is a bit slower. The connection string lives only in the Render dashboard.
+- **Decided by:** Claude Code, approved by Vinicius
