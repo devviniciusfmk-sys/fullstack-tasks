@@ -12,7 +12,8 @@
     "test": "npm --workspace apps/api run test && npm --workspace apps/web run test",
     "typecheck": "npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck",
     "e2e": "playwright test",
-    "docs:check": "bash scripts/check_docs.sh"
+    "docs:check": "bash scripts/check_docs.sh",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "version": "0.1.0",
   "workspaces": [
