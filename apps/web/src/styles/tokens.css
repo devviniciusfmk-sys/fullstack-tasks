@@ -1,0 +1,85 @@
+/* Text colors pass WCAG AA (4.5:1) on every surface; checked by axe in e2e.
+   NextUp design tokens — warm neutral grays, one accent (jade), priority
+   colors only on the checkbox ring. Geist for UI, Geist Mono for numbers
+   and keys. 4px spacing grid, 13/14/16/20/24 type scale. */
+
+:root {
+  color-scheme: light;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --sidebar: #f4f4f2;
+  --raised: #ffffff;
+  --hover: #efefec;
+  --active: #e8e8e4;
+  --ink: #1d1d1b;
+  --ink-2: #4b4b47;
+  --muted: #67675f;
+  --faint: #6e6e67;
+  --border: #e7e7e3;
+  --border-strong: #d7d7d1;
+  /* Edges of text fields: 3:1 against the surface (WCAG 1.4.11). */
+  --border-input: #8e8e86;
+
+  --accent: #17795e;
+  --accent-hover: #12664f;
+  --accent-ink: #ffffff;
+  --accent-soft: #e7f3ee;
+  --accent-text: #146b53;
+
+  --p-high: #d1432f;
+  --p-medium: #b07a00;
+  --p-low: #8a8a82;
+
+  --danger: #c4361f;
+  --danger-soft: #fbecea;
+  --warn-text: #865a00;
+  --warn-soft: #fbf3dc;
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgb(20 20 18 / 0.05);
+  --shadow-md: 0 1px 2px rgb(20 20 18 / 0.04), 0 4px 16px rgb(20 20 18 / 0.06);
+  --shadow-lg: 0 2px 4px rgb(20 20 18 / 0.04), 0 16px 48px rgb(20 20 18 / 0.14);
+  --ring: 0 0 0 3px rgb(23 121 94 / 0.22);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211;
+  --surface: #161615;
+  --sidebar: #0e0e0d;
+  --raised: #1d1d1b;
+  --hover: #222220;
+  --active: #2a2a27;
+  --ink: #ececea;
+  --ink-2: #b9b9b4;
+  --muted: #9a9a94;
+  --faint: #85857f;
+  --border: #262624;
+  --border-strong: #34342f;
+  --border-input: #6a6a64;
+
+  --accent: #2fb385;
+  --accent-hover: #3cc794;
+  --accent-ink: #07130e;
+  --accent-soft: #15291f;
+  --accent-text: #5fd3a6;
+
+  --p-high: #f0624c;
+  --p-medium: #e3a72f;
+  --p-low: #6f6f69;
+
+  --danger: #f0624c;
+  --danger-soft: #2c1714;
+  --warn-text: #e8b64a;
+  --warn-soft: #2a2312;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 2px 6px rgb(0 0 0 / 0.5), 0 20px 56px rgb(0 0 0 / 0.55);
+  --ring: 0 0 0 3px rgb(47 179 133 / 0.3);
+}

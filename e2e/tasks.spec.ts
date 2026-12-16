@@ -1,0 +1,75 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+async function register(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create one" }).click();
+  await page
+    .getByLabel("Email")
+    .fill(`e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`);
+  await page.getByLabel("Password").fill("password123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
+}
+
+test("a new account adds a task, finishes it and sees it under Done today", async ({ page }) => {
+  await register(page);
+  await expect(page.getByText("Nothing to do. Add a task above.")).toBeVisible();
+
+  await page.getByLabel("Task title").click();
+  await page.getByLabel("Task title").fill("Send the invoice");
+  await page.getByRole("button", { name: "High" }).click();
+  await page.getByLabel("Task title").press("Enter");
+
+  const row = page.locator(".task", { hasText: "Send the invoice" });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("region", { name: "Due today" })).toContainText("Send the invoice");
+
+  // click, not check: the row moves to another group right away.
+  await row.getByRole("checkbox").click();
+  await expect(page.getByRole("region", { name: "Done today" })).toContainText("Send the invoice");
+});
+
+test("the command menu adds a task and jumps to it", async ({ page, isMobile }) => {
+  await register(page);
+  if (isMobile) {
+    await page.getByRole("button", { name: "Search or run a command" }).click();
+  } else {
+    await page.keyboard.press("ControlOrMeta+k");
+  }
+  const box = page.getByRole("combobox", { name: "Search tasks or type a command" });
+  await box.fill("Book the flight");
+  await box.press("Enter");
+  await expect(page.locator(".task", { hasText: "Book the flight" })).toBeVisible();
+
+  // Search it again and pick it: the list switches to All tasks.
+  if (isMobile) {
+    await page.getByRole("button", { name: "Search or run a command" }).click();
+  } else {
+    await page.keyboard.press("ControlOrMeta+k");
+  }
+  await box.fill("flight");
+  await page.getByRole("option", { name: "Book the flight" }).click();
+  await expect(page.getByRole("heading", { name: "All tasks", level: 1 })).toBeVisible();
+});
+
+test("the demo account opens with a suggestion for what to do next", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Try the demo/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Shared demo account" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Up next" }).first()).toBeVisible();
+});
+
+test("login and workspace have no serious accessibility problems", async ({ page }) => {
+  await page.goto("/");
+  const login = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(login.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual(
+    [],
+  );
+
+  await register(page);
+  const app = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(app.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual(
+    [],
+  );
+});

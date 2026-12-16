@@ -6,8 +6,7 @@ Thanks for stopping by. This is a small project I built to learn, so keep it sim
 
 ```bash
 npm install
-npm run dev:api   # terminal 1, API on http://localhost:3001
-npm run dev:web   # terminal 2, web app on http://localhost:5173
+npm run dev       # API on http://localhost:3001, web app on http://localhost:5173
 ```
 
 No database needed to try it. With Postgres, copy `apps/api/.env.example` to `apps/api/.env`, set `DATABASE_URL`, and run `docker compose up --build` for the database and API.
@@ -15,11 +14,14 @@ No database needed to try it. With Postgres, copy `apps/api/.env.example` to `ap
 ## Before you push
 
 ```bash
+npm run lint
 npm run typecheck
 npm test
+npm run e2e        # Playwright; run `npx playwright install chromium` once first
+npm run docs:check
 ```
 
-Both must pass. If you add a feature, add a test for it if you can.
+All must pass (CI runs the same). If you add a feature, add a test for it if you can.
 
 ## Issues and pull requests
 

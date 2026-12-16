@@ -72,17 +72,19 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
     <div className="account-menu" ref={menuRef}>
       <button
         type="button"
-        className="avatar-btn"
+        className="account-btn"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Account menu for ${label}`}
-        title={label}
       >
-        <span className="avatar-circle" aria-hidden="true">
+        <span className="avatar" aria-hidden="true">
           {initials}
         </span>
-        <span className="avatar-name">{label}</span>
+        <span className="account-text">
+          <strong>{label}</strong>
+          <small>{email}</small>
+        </span>
       </button>
       {open ? (
         <div className="account-dropdown" role="menu" aria-label="Account">
@@ -92,6 +94,7 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
             <form onSubmit={handleSave} className="account-name-form">
               <label htmlFor="display-name">Display name</label>
               <input
+                className="input"
                 id="display-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -105,32 +108,28 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
                 </p>
               ) : null}
               <div className="account-name-actions">
-                <button type="submit" className="btn btn-primary btn-small" disabled={saving}>
-                  <Check size={14} />
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  <Check className="i i-sm" />
                   Save
                 </button>
                 <button
                   type="button"
-                  className="btn btn-secondary btn-small"
+                  className="btn btn-secondary"
                   onClick={() => setEditing(false)}
                 >
-                  <X size={14} />
+                  <X className="i i-sm" />
                   Cancel
                 </button>
               </div>
             </form>
           ) : (
-            <button
-              type="button"
-              className="btn btn-ghost account-menu-item"
-              onClick={startEditing}
-            >
-              <Pencil size={15} />
+            <button type="button" className="menu-item" onClick={startEditing}>
+              <Pencil className="i" />
               Change display name
             </button>
           )}
-          <button type="button" className="btn btn-ghost account-menu-item" onClick={onLogout}>
-            <LogOut size={15} />
+          <button type="button" className="menu-item" onClick={onLogout}>
+            <LogOut className="i" />
             Log out
           </button>
         </div>

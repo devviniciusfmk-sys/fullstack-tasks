@@ -62,8 +62,8 @@ describe("TrashView", () => {
     // "Delete forever" is a two-step confirm, like everywhere else.
     const deleteButtons = screen.getAllByLabelText(/Delete .* forever/);
     fireEvent.click(deleteButtons[1]);
-    expect(screen.getByText(/Sure?/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/Sure?/));
+    expect(screen.getByText(/Delete\?/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Delete\?/));
     expect(onPurge).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
 
     fireEvent.click(screen.getByText(/Back to tasks/));

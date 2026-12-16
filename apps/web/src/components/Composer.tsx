@@ -1,0 +1,171 @@
+import { CalendarDays, Plus, Repeat } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { dateAfter, todayString } from "../dueDates";
+import type { NewTaskInput } from "../hooks/useTasks";
+import type { RepeatRule, TaskPriority } from "../types";
+
+const PRIORITIES: TaskPriority[] = ["low", "medium", "high"];
+const PRIORITY_NAMES: Record<TaskPriority, string> = { low: "Low", medium: "Medium", high: "High" };
+const QUICK_DATES = [
+  { label: "Today", days: 0 },
+  { label: "Tomorrow", days: 1 },
+];
+const REPEAT_CYCLE: RepeatRule[] = ["none", "daily", "weekly", "monthly"];
+const REPEAT_NAMES: Record<RepeatRule, string> = {
+  none: "Repeat",
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+};
+
+interface ComposerProps {
+  /** Resolves to true when the task was saved; on false the draft stays. */
+  onCreate: (input: NewTaskInput) => Promise<boolean>;
+  /** Due date the composer starts with, e.g. today in the Today view. */
+  defaultDueDate?: string | null;
+}
+
+/**
+ * Quick add: type a title and press Enter. Priority, due date and repeat
+ * are one click each, as chips under the title, so adding a task never
+ * needs a form with five fields.
+ */
+export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [dueDate, setDueDate] = useState<string | null>(defaultDueDate);
+  const [repeat, setRepeat] = useState<RepeatRule>("none");
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const today = todayString();
+
+  async function handleSubmit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    if (title.trim() === "" || busy) return;
+    setBusy(true);
+    try {
+      const saved = await onCreate({
+        title: title.trim(),
+        description: description.trim(),
+        priority,
+        dueDate,
+        repeat,
+      });
+      // Keep what the user typed when the server said no: the error banner
+      // explains why, and pressing Enter again retries.
+      if (!saved) return;
+      setTitle("");
+      setDescription("");
+      setPriority("medium");
+      setDueDate(defaultDueDate);
+      setRepeat("none");
+      // On phones the composer folds to one line when it loses focus. Fold
+      // it now, so it does not shrink under the user's next tap on the list.
+      if (window.matchMedia?.("(max-width: 760px)").matches) {
+        (document.activeElement as HTMLElement | null)?.blur();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function nextRepeat(): void {
+    const index = REPEAT_CYCLE.indexOf(repeat);
+    setRepeat(REPEAT_CYCLE[(index + 1) % REPEAT_CYCLE.length]);
+  }
+
+  return (
+    <form
+      className={`composer${open ? " open" : ""}`}
+      onSubmit={handleSubmit}
+      onFocus={() => setOpen(true)}
+      aria-label="Add a task"
+    >
+      <div className="composer-row">
+        <Plus className="i" aria-hidden="true" />
+        <label htmlFor="new-title" className="sr-only">
+          Task title
+        </label>
+        <input
+          id="new-title"
+          className="composer-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Add a task — press Enter to save"
+          maxLength={200}
+          autoComplete="off"
+        />
+        <kbd title="Shortcut: N">N</kbd>
+      </div>
+      <div className="composer-desc">
+        <label htmlFor="new-description" className="sr-only">
+          Notes
+        </label>
+        <input
+          id="new-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Notes (optional)"
+          maxLength={2000}
+          autoComplete="off"
+        />
+      </div>
+      <div className="composer-opts">
+        <fieldset className="seg">
+          <legend className="sr-only">Priority</legend>
+          {PRIORITIES.map((p) => (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={priority === p}
+              onClick={() => setPriority(p)}
+            >
+              <span className={`dot dot-${p}`} aria-hidden="true" />
+              {PRIORITY_NAMES[p]}
+            </button>
+          ))}
+        </fieldset>
+        {QUICK_DATES.map((chip) => {
+          const date = dateAfter(chip.days, today);
+          const on = dueDate === date;
+          return (
+            <button
+              key={chip.label}
+              type="button"
+              className="chip"
+              aria-pressed={on}
+              onClick={() => setDueDate(on ? null : date)}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+        <label className="chip chip-date" title="Pick a date">
+          <CalendarDays className="i i-sm" aria-hidden="true" />
+          <span className="sr-only">Due date</span>
+          <input
+            type="date"
+            value={dueDate ?? ""}
+            onChange={(e) => setDueDate(e.target.value || null)}
+            onClick={(e) => e.currentTarget.showPicker?.()}
+          />
+        </label>
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={repeat !== "none"}
+          onClick={nextRepeat}
+          title="Click to change how it repeats"
+        >
+          <Repeat className="i i-sm" aria-hidden="true" />
+          {REPEAT_NAMES[repeat]}
+        </button>
+        <span className="spacer" />
+        <button type="submit" className="btn btn-primary" disabled={title.trim() === "" || busy}>
+          Add task
+        </button>
+      </div>
+    </form>
+  );
+}

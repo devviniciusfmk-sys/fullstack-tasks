@@ -1,7 +1,6 @@
 import { Undo2 } from "lucide-react";
 import { dateAfter, formatDueDate, localDateString, todayString } from "../dueDates";
 import type { Task } from "../types";
-import { PRIORITY_LABELS } from "../types";
 import { DeleteButton } from "./DeleteButton";
 
 interface CompletedViewProps {
@@ -9,6 +8,8 @@ interface CompletedViewProps {
   tasks: Task[];
   onToggleDone: (task: Task) => void;
   onDelete: (task: Task) => void;
+  /** Task picked in the command menu: scrolled to and briefly highlighted. */
+  highlightId?: number | null;
 }
 
 /** Heading for a completion-day group: Today, Yesterday, or "Dec 8". */
@@ -25,7 +26,7 @@ function groupHeading(date: string, today: string): string {
  * Tasks without a completion time (finished before completedAt existed)
  * sit under "Earlier".
  */
-export function CompletedView({ tasks, onToggleDone, onDelete }: CompletedViewProps) {
+export function CompletedView({ tasks, onToggleDone, onDelete, highlightId }: CompletedViewProps) {
   const today = todayString();
   const groups = new Map<string, Task[]>();
   for (const task of tasks) {
@@ -43,44 +44,47 @@ export function CompletedView({ tasks, onToggleDone, onDelete }: CompletedViewPr
   });
 
   return (
-    <div className="completed-view">
-      {keys.map((key) => (
-        <section
-          key={key}
-          aria-label={`Completed ${key === "earlier" ? "earlier" : groupHeading(key, today)}`}
-        >
-          <h3 className="completed-group-heading">
-            {key === "earlier" ? "Earlier" : groupHeading(key, today)}
-          </h3>
-          <ul className="task-list">
-            {(groups.get(key) ?? []).map((task) => (
-              <li key={task.id} className={`task-card priority-${task.priority}`}>
-                <div className="task-title">
-                  <strong className="done">{task.title}</strong>
-                </div>
-                <div className="task-meta">
-                  <span className={`pill pill-${task.priority}`}>
-                    {PRIORITY_LABELS[task.priority]} priority
-                  </span>
-                  <div className="task-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => onToggleDone(task)}
-                      aria-label={`Reopen "${task.title}"`}
-                    >
-                      <Undo2 size={15} />
-                      Reopen
-                    </button>
-                    <DeleteButton label={task.title} onDelete={() => onDelete(task)} />
+    <div className="groups">
+      {keys.map((key) => {
+        const heading = key === "earlier" ? "Earlier" : groupHeading(key, today);
+        const list = groups.get(key) ?? [];
+        return (
+          <section key={key} className="group" aria-label={`Completed ${heading.toLowerCase()}`}>
+            <h2 className="group-head">
+              {heading} <span className="num">{list.length}</span>
+            </h2>
+            <ul className="tasks">
+              {list.map((task) => (
+                <li
+                  key={task.id}
+                  id={`task-${task.id}`}
+                  className={`task done${task.id === highlightId ? " highlighted" : ""}`}
+                >
+                  <span className="check checked" aria-hidden="true" />
+                  <div className="task-body">
+                    <p className="task-title">{task.title}</p>
+                    {task.description ? <p className="task-desc">{task.description}</p> : null}
                   </div>
-                </div>
-                {task.description ? <p className="task-description">{task.description}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                  <div className="task-side">
+                    <div className="task-actions">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => onToggleDone(task)}
+                        aria-label={`Reopen "${task.title}"`}
+                        title="Reopen"
+                      >
+                        <Undo2 className="i" />
+                      </button>
+                      <DeleteButton label={task.title} onDelete={() => onDelete(task)} />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

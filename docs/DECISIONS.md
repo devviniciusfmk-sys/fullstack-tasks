@@ -1,0 +1,60 @@
+# Decisions
+
+Short records of the choices that shaped this project. Newest at the bottom.
+Format: context → decision → cost.
+
+## D1 · One rule picks the next task, no machine learning (2026-12-10)
+
+- **Context:** The point of the app is "what do I do now?". A model could guess, but I could not explain its answer.
+- **Decision:** A fixed rule: highest priority, then a task already in progress, then the oldest. The card shows the reason in words.
+- **Cost:** It does not learn from habits. A due date does not change the pick on its own (the Today view covers that).
+- **Decided by:** Vinicius
+
+## D2 · Plain SQL behind a store interface, plus an in-memory store (2026-12-10)
+
+- **Context:** I wanted the SQL visible, and the app and tests runnable with no database.
+- **Decision:** `TaskStore` / `UserStore` interfaces with a Postgres version (`pg`, parameterized queries) and an in-memory version, picked by `DATABASE_URL`.
+- **Cost:** Two implementations to keep in sync. The Postgres CI job exists to catch drift between them.
+- **Decided by:** Vinicius
+
+## D3 · Sidebar, grouped list and an insights rail (2026-12-16)
+
+- **Context:** The first version stacked the form, stats, chart and list in one column. It worked, but it looked like a tutorial, and the list (the main thing) was below the fold.
+- **Decision:** A three-column layout like the task apps people already know (Linear, Things, Todoist): views in a sidebar, the list grouped by urgency in the middle, "Up next", progress and the chart on the right. Quick add is one line with chips instead of a five-field form.
+- **Cost:** More layout code and a separate phone layout (drawer, folded composer).
+- **Decided by:** Claude Code proposed it with a mockup; a reviewer from another model checked it against the senior checklist; Vinicius asked for this level.
+
+## D4 · Plain CSS with design tokens, no UI library (2026-12-16)
+
+- **Context:** Component kits are fast but make apps look alike, and this app has few components.
+- **Decision:** `tokens.css` (warm grays, one jade accent, priority only as the checkbox ring color) and one stylesheet. Geist font, self-hosted through Fontsource, so there is no call to a font CDN.
+- **Cost:** I write focus states, dialogs and the command menu myself, and must test them (the axe check in e2e does part of that).
+- **Decided by:** Claude Code, approved by Vinicius
+
+## D5 · Command menu written by hand on the ARIA combobox pattern (2026-12-16)
+
+- **Context:** ⌘K menus are expected in modern tools. Libraries exist (cmdk), but the needs here are small: one input and one list.
+- **Decision:** ~150 lines in `CommandPalette.tsx`, with `role="combobox"` + `aria-activedescendant`, arrow keys, Enter and Escape, and tests.
+- **Cost:** No fuzzy matching (plain "contains" search).
+- **Decided by:** Claude Code
+
+## D6 · Biome instead of ESLint + Prettier (2026-12-16)
+
+- **Context:** The repo had no linter. ESLint + Prettier means two tools, several plugins and config files.
+- **Decision:** Biome: one fast tool for lint and format, with its accessibility rules on.
+- **Cost:** Fewer plugins than ESLint (no React Compiler lint yet).
+- **Decided by:** Claude Code
+
+## D7 · Optimistic status changes (2026-12-16)
+
+- **Context:** The free API host can be slow. Waiting for it after every checkbox click felt broken, and the e2e test caught a checkbox that did not change state on click.
+- **Decision:** Status changes update the screen first, then call the API. If the call fails, the error shows and the list reloads from the server.
+- **Cost:** For a moment the screen can show a state the server rejected.
+- **Decided by:** Claude Code
+
+## D8 · Deploy the web app from CI (2026-12-16)
+
+- **Context:** The repo moved to a new GitHub account. The Vercel Git link only sees repos of the old account, so pushes stopped deploying.
+- **Decision:** A `deploy` job in CI runs the Vercel CLI after lint, tests, e2e and the docs check pass. `main` goes to production, pull requests get a preview. It needs one secret, `VERCEL_TOKEN`.
+- **Cost:** One more secret to rotate, and the deploy waits for the whole CI (about 3 minutes).
+- **Decided by:** Claude Code, approved by Vinicius

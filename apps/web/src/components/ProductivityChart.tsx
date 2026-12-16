@@ -47,12 +47,12 @@ export function ProductivityChart({ stats }: ProductivityChartProps) {
   const selectedDay = selected ? stats.days.find((d) => d.date === selected) : undefined;
 
   return (
-    <section className="card productivity-chart" aria-label="Productivity, last 14 days">
+    <section className="panel productivity-chart" aria-label="Productivity, last 14 days">
       <div className="productivity-header">
-        <h2>Last 14 days</h2>
+        <h2 className="panel-label">Last 14 days</h2>
         {stats.streak > 0 ? (
           <span className="streak-badge">
-            <Flame size={12} />
+            <Flame className="i i-xs" aria-hidden="true" />
             {stats.streak}-day streak
           </span>
         ) : null}

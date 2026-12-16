@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-16
+
+### Added
+- Sidebar with views (All tasks, Today, Next 7 days, Overdue, Completed, Trash) and live counts.
+- Task list grouped by urgency: Overdue, Today, Next 7 days, Later, No date.
+- One-line quick add with priority, date and repeat chips.
+- Command menu on ⌘K / Ctrl+K: search tasks, jump to views, add a task.
+- Insights rail: Up next, progress and the 14-day chart side by side with the list.
+- Phone layout with a slide-in menu.
+- New login page with a product preview.
+- Playwright end-to-end tests on desktop and phone, with an axe accessibility check.
+- API tests against a real Postgres in CI.
+- Biome for lint and format.
+- Deploy to Vercel from CI, only after every check passes; each pull request gets a preview.
+- Empty views say what to do next and offer a button for it.
+
+### Changed
+- React 19, Vite 8, Vitest 5, Express 5.
+- New visual identity: warm grays, one jade accent, Geist font. Text colors meet WCAG AA.
+- Checkbox and status changes show at once (optimistic) and resync if the API fails.
+- `App.tsx` split into `Workspace`, `useTasks`, `useShortcuts` and `views.ts`.
+- Quick add stays folded to one line until first used. Text fields and priority rings meet 3:1 contrast. Touch targets are 44px on phones.
+
+### Fixed
+- A refused create no longer clears what you typed, and the error stays visible.
+- A failed status change rolls back instead of showing a task as done.
+- Completed view, its count and "Clear completed" now use the same list.
+- Emptying a trash that holds a parent and its subtasks no longer fails.
+- The command menu keeps Tab inside, closes on Escape anywhere and returns focus.
+- Picking a finished task in the command menu scrolls to it.
+- The Overdue heading and counts were hidden by some content blockers (`.alert` class).
+
+## [0.1.0] - 2026-12-10
+
+### Added
+- Accounts (bcrypt + JWT), per-user tasks, subtasks, due dates, repeating tasks.
+- "What should I do next?" card, 14-day chart with streak, Completed history, Trash with undo.
+- Focus timer, dark mode, keyboard shortcuts, one-click demo account.
+- Express API with Postgres or in-memory store, Vitest tests, GitHub Actions CI.

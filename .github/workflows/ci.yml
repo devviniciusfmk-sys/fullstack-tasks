@@ -30,7 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        # Same official image, pulled from the AWS mirror: Docker Hub rate-limits
+        # anonymous pulls from shared CI runners.
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: tasks
           POSTGRES_PASSWORD: tasks
@@ -52,3 +54,68 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm --workspace apps/api run test
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  docs:
+    name: Docs check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check_docs.sh
+
+  # Deploys the web app to Vercel only after every check above is green.
+  # main → production (fullstack-tasks-lilac.vercel.app), pull requests → preview.
+  # Skipped when the VERCEL_TOKEN secret is missing (forks, first setup).
+  deploy:
+    name: Deploy to Vercel
+    needs: [check, postgres, e2e, docs]
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # IDs are not secrets: they only say which project to deploy to.
+      VERCEL_ORG_ID: team_QZrrBU4mhFCo8vRvEVKy8Huh
+      VERCEL_PROJECT_ID: prj_Dof6PeNkR0gkQwiNoqDpDBWmLi8X
+      TARGET: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+    steps:
+      - name: Skip without a Vercel token
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::notice::VERCEL_TOKEN is not set, skipping deploy."
+      - uses: actions/checkout@v4
+        if: env.VERCEL_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.VERCEL_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+      - name: Deploy
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          npm i -g vercel@latest
+          vercel pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
+          if [ "$TARGET" = production ]; then
+            vercel build --prod --token="$VERCEL_TOKEN"
+            url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          else
+            vercel build --token="$VERCEL_TOKEN"
+            url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          fi
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"

@@ -1,213 +1,169 @@
 # NextUp
 
+A small task manager that tells you what to do next, and why. React, Node and PostgreSQL, in TypeScript.
+
 [![CI](https://github.com/devviniciusfmk-sys/fullstack-tasks/actions/workflows/ci.yml/badge.svg)](https://github.com/devviniciusfmk-sys/fullstack-tasks/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node](https://img.shields.io/badge/node-22-brightgreen.svg)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A small task manager in TypeScript, React and Node — organize your tasks and know what to do next.
+**Live demo:** https://fullstack-tasks-lilac.vercel.app (click "Try the demo", no account needed)
 
-![Screenshot](docs/screenshot.png)
+![NextUp, Today view in light mode](docs/screenshots/today-light.png)
 
-## Why I built this
+## The problem
 
-I work with Python APIs and data every day, and I wanted the same kind of project in the stack junior fullstack jobs ask for. So I built this one from scratch: React on the front, Node and Postgres on the back, and tests that run in CI.
+I kept opening my task list and not knowing where to start. A long list shows everything I could do, but not what I should do now. I also wanted a project in the stack that junior fullstack jobs ask for (React, Node, Postgres, tests, CI), built the way a real team would build it.
 
-## What should I do next?
+So NextUp has one opinion: it picks one task for you, with a rule you can read in one sentence (highest priority first, finish what you started, then the oldest), and it tells you the reason in plain words.
 
-I kept opening my task list and not knowing where to start, so I added a small card that answers that question. It picks one task with a simple rule: highest priority first, oldest first, and finish what you already started. It also says why it picked that task, in plain words. No machine learning here, just a rule I can explain in one sentence.
+## What it does
 
-## Features
+- **Up next:** one suggested task and the reason, with Start, Focus and Done buttons.
+- **Views in the sidebar:** All tasks, Today, Next 7 days, Overdue, Completed and Trash, each with a live count.
+- **Grouped list:** Overdue, Today, Next 7 days, Later and No date, so the urgent things are always on top.
+- **Quick add:** type a title and press Enter. Priority, Today / Tomorrow, a date and repeat are one click each.
+- **Command menu (⌘K / Ctrl+K):** search tasks, jump to a view, toggle dark mode, or type a new task and press Enter.
+- **Subtasks, due dates and repeating tasks** (daily, weekly, monthly). A repeating task comes back when you finish it.
+- **Focus timer** (25/5, 50/10 or custom) that counts sessions per task.
+- **Progress panel and a 14-day chart** with your completion streak.
+- **Safe delete:** delete asks first, then you get 5 seconds to undo, and the Trash keeps it until you empty it.
+- **Accounts:** email and password (bcrypt + JWT). Each account only ever sees its own tasks.
+- **Dark mode, keyboard shortcuts, and a phone layout** with a slide-in menu.
 
-- Log in with email and password — your tasks are yours only (bcrypt-hashed passwords, JWT, 7-day sessions)
-- Your name and initials in the header — set a display name from the account menu
-- Add a task in seconds, with a title, notes and priority
-- Tells you what to do next, with the reason in plain words
-- Check a task off, or move it back to todo
-- Find a task fast with search, status and priority filters
-- Change status and priority from the list, no extra page
-- Due dates, subtasks and repeating tasks, with date views (Today, Next 7 days, Overdue)
-- A "Last 14 days" chart and a completion streak, plus a Completed history grouped by day
-- Deleting a task asks first, and you can undo it for 5 seconds — or find it in the Trash
-- Try it with one click: the demo account comes with generic example tasks
-- Dark mode, keyboard shortcuts, works with Postgres, or with no database at all for a quick try
+| Dark mode | Command menu | Phone |
+|---|---|---|
+| ![Dark mode](docs/screenshots/today-dark.png) | ![Command menu](docs/screenshots/command-menu.png) | ![Phone layout](docs/screenshots/mobile-light.png) |
 
-## Quick start
+## Stack
 
-```bash
-git clone https://github.com/devviniciusfmk-sys/fullstack-tasks.git
-cd fullstack-tasks
-npm install
-npm run dev:api
-npm run dev:web
+- **Web:** React 19, Vite 8, TypeScript, plain CSS with design tokens (no UI library), Geist font, lucide icons.
+- **API:** Node 22, Express 5, plain SQL with `pg` (no ORM), JWT auth, bcrypt.
+- **Database:** PostgreSQL 16. Without `DATABASE_URL` the API uses an in-memory store, so you can try it with no database.
+- **Quality:** Vitest + Testing Library, Supertest, Playwright end-to-end with an axe accessibility check, Biome for lint and format.
+- **CI:** GitHub Actions: lint, typecheck, unit tests, build, API tests on a real Postgres, end-to-end tests, docs check.
+- **Hosting:** web on Vercel, API and Postgres on Render (free plan).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI["React app<br/>Workspace · Sidebar · TaskList · ⌘K"]
+        Hook["useTasks hook<br/>state + API calls"]
+        UI --> Hook
+    end
+    Hook -->|"REST + Bearer JWT"| API["Express 5 API<br/>routes/auth · routes/tasks"]
+    API --> Auth["requireAuth<br/>JWT check"]
+    API --> Store["TaskStore / UserStore<br/>interfaces"]
+    Store -->|"DATABASE_URL set"| PG[("PostgreSQL 16")]
+    Store -->|"no DATABASE_URL"| Mem["In-memory store"]
 ```
 
-Run the last two commands in two terminals. Then open http://localhost:5173 and create your account on the login form — a new account starts with an empty list. No database needed: without `DATABASE_URL` the API keeps users and tasks in memory (lost when the server restarts).
+The browser loads all of the user's tasks in one request. Views, groups, sorting and the "Up next" pick all run in the browser, so switching views is instant and a subtask always stays under its parent. The API keeps every database call behind one `TaskStore` interface, so the Postgres store and the in-memory store are swappable without touching the routes. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Set `JWT_SECRET` to a long random value before deploying. Without it the API logs a warning and uses an insecure dev-only default. See `apps/api/.env.example`.
+## Run it
 
-With Docker (Postgres + API):
+You need Node 22.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173 and click **Try the demo**, or create an account. This runs the API on port 3001 with the in-memory store (data is lost when you stop it).
+
+With Postgres (database + API in Docker, web on your machine):
 
 ```bash
 docker compose up --build
 npm run dev:web
 ```
 
-The web app still runs on your machine for now, not in Docker.
+Before you deploy, set `JWT_SECRET` to a long random value. See `apps/api/.env.example`.
 
-## API
+The web app deploys from CI: when every check is green, the `deploy` job publishes `main` to Vercel and gives each pull request a preview. It needs a `VERCEL_TOKEN` repository secret.
 
-First, create an account and log in. Every `/api/tasks` call needs the token as a `Bearer` header — without it the API answers 401.
+## Usage
+
+Keyboard shortcuts work anywhere outside a text field:
+
+| Key | Action |
+|---|---|
+| `⌘K` / `Ctrl+K` or `/` | Command menu: search, jump, add |
+| `N` | New task |
+| `F` | Focus timer on the Up next task |
+| `D` | Dark mode |
+| `Esc` | Close the menu or cancel an edit |
+
+The API, if you want to use it directly:
 
 ```bash
-# Register (passwords need at least 8 characters)
+# Register (password: at least 8 characters) and copy the token
 curl -X POST http://localhost:3001/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email": "you@example.com", "password": "password123"}'
-
-# Log in, copy the token from the response
-curl -X POST http://localhost:3001/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "you@example.com", "password": "password123"}'
 
 # Create a task
 curl -X POST http://localhost:3001/api/tasks \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <token>" \
-  -d '{"title": "Buy milk", "priority": "high"}'
+  -H "Content-Type: application/json" -H "Authorization: Bearer <token>" \
+  -d '{"title": "Send the invoice", "priority": "high", "dueDate": "2026-12-18"}'
 
-# List tasks, filtered
-curl "http://localhost:3001/api/tasks?status=todo&priority=high" \
-  -H "Authorization: Bearer <token>"
+# List open high-priority tasks
+curl "http://localhost:3001/api/tasks?status=todo&priority=high" -H "Authorization: Bearer <token>"
 ```
 
-Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/tasks`, `GET /api/tasks/:id`, `POST /api/tasks`, `PATCH /api/tasks/:id`, `DELETE /api/tasks/:id`. Filters are `status` (`todo`, `in_progress`, `done`), `priority` (`low`, `medium`, `high`) and `q` for search. Titles are limited to 200 characters and descriptions to 2000. Bad input returns 400, unknown id returns 404, missing or bad token returns 401.
+Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET|PATCH /api/auth/me`, `POST /api/auth/demo`, `GET|POST /api/tasks`, `GET /api/tasks/stats`, `GET /api/tasks/trash`, `POST /api/tasks/seed`, `GET|PATCH|DELETE /api/tasks/:id`, `POST /api/tasks/:id/restore`, `DELETE /api/tasks/:id/permanent`. Bad input returns 400, a missing or bad token 401, an unknown id (or another user's task) 404.
 
-## Live demo
+## Tests
 
-The app is live at https://fullstack-tasks-lilac.vercel.app/ — create an account, log in, and your tasks are saved per user. The frontend runs on Vercel and the API plus Postgres run on Render (https://fullstack-tasks-api.onrender.com, `/health` returns `{"status":"ok"}`). Note: the Render free plan sleeps after inactivity, so the first request after a while can take up to a minute to wake up. No account needed to look around: the login screen has a "Try the demo" button that opens a shared demo account with example tasks (due dates, subtasks, repeating tasks, dark mode, keyboard shortcuts). Don't put anything private in the demo account — everyone sees it.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Browser["Browser"] --> Web["React + Vite<br/>apps/web"]
-    Web -->|"fetch /api/tasks<br/>with Bearer token"| API["Express API<br/>apps/api"]
-    API --> Store["TaskStore + UserStore"]
-    Store -->|"DATABASE_URL set"| PG[("PostgreSQL 16")]
-    Store -->|"no DATABASE_URL"| Mem["In-memory store"]
+```bash
+npm run lint && npm run typecheck && npm test   # unit and API tests
+npm run e2e                                     # Playwright, starts API + web for you
 ```
 
-The frontend talks to the API over HTTP and nothing else. Every tasks request carries the login token as a Bearer header. The API keeps all task logic behind one `TaskStore` interface, so the Postgres store and the in-memory store can be swapped without touching the routes. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full request flow.
+- **API (48 tests):** auth, per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Three of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
+- **Web (67 tests):** the next-task rule, view grouping and counts, the quick-add composer, the command menu, the task list, the chart, the focus timer logic and what happens when the API fails.
+- **End-to-end (4 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, and an axe check for serious accessibility problems on the login page and the app.
 
-## Project structure
+## How I built it
 
-```
-.
-├── .github/workflows/ci.yml
-├── apps
-│   ├── api/                  # Express API, plain SQL, tests
-│   │   ├── src
-│   │   │   ├── migrations/001_create_tasks.sql
-│   │   │   ├── migrations/002_add_users.sql
-│   │   │   ├── migrations/003_add_due_date.sql
-│   │   │   ├── migrations/004_add_parent_id.sql
-│   │   │   ├── migrations/005_add_repeat.sql
-│   │   │   ├── migrations/006_add_display_name.sql
-│   │   │   ├── migrations/007_add_completed_at.sql
-│   │   │   ├── migrations/008_add_deleted_at.sql
-│   │   │   ├── routes/auth.ts
-│   │   │   ├── routes/demo.ts
-│   │   │   ├── routes/tasks.ts
-│   │   │   ├── app.ts
-│   │   │   ├── auth.ts
-│   │   │   ├── auth.test.ts
-│   │   │   ├── demo.test.ts
-│   │   │   ├── index.ts
-│   │   │   ├── migrate.ts
-│   │   │   ├── migration.ts
-│   │   │   ├── productivity.ts
-│   │   │   ├── productivity.test.ts
-│   │   │   ├── repeat.ts
-│   │   │   ├── repeat.test.ts
-│   │   │   ├── seed.ts
-│   │   │   ├── seed-data.ts
-│   │   │   ├── store.ts
-│   │   │   ├── tasks.test.ts
-│   │   │   ├── types.ts
-│   │   │   └── users.ts
-│   │   ├── .env.example
-│   │   ├── Dockerfile
-│   │   ├── package.json
-│   │   ├── tsconfig.json
-│   │   └── vitest.config.ts
-│   └── web/                  # React + Vite frontend
-│       ├── src
-│       │   ├── components/AccountMenu.tsx
-│       │   ├── components/AuthForm.tsx
-│       │   ├── components/CompletedView.tsx
-│       │   ├── components/DeleteButton.tsx
-│       │   ├── components/DueDateChips.tsx
-│       │   ├── components/FocusTimer.tsx
-│       │   ├── components/NextTaskCard.tsx
-│       │   ├── components/ProductivityChart.tsx
-│       │   ├── components/StatsBar.tsx
-│       │   ├── components/TaskForm.tsx
-│       │   ├── components/TaskList.tsx
-│       │   ├── components/TrashView.tsx
-│       │   ├── App.tsx
-│       │   ├── App.test.tsx
-│       │   ├── api.ts
-│       │   ├── avatar.ts
-│       │   ├── dueDates.ts
-│       │   ├── focusTimer.ts
-│       │   ├── index.css
-│       │   ├── main.tsx
-│       │   ├── nextTask.ts
-│       │   ├── nextTask.test.ts
-│       │   ├── sortTasks.ts
-│       │   ├── stats.ts
-│       │   ├── test-setup.ts
-│       │   ├── theme.ts
-│       │   ├── types.ts
-│       │   └── vite-env.d.ts
-│       ├── .env.example
-│       ├── index.html
-│       ├── package.json
-│       ├── tsconfig.json
-│       ├── vite.config.ts
-│       └── vitest.config.ts
-├── docs
-│   ├── ARCHITECTURE.md
-│   ├── GAP-RESEARCH.md
-│   └── screenshot.png
-├── CONTRIBUTING.md
-├── docker-compose.yml
-├── LICENSE
-└── README.md
-```
+I build my projects with a small team of AI agents. I plan, decide and check. The agents write most of the code. Here is who did what in the current version (the redesign of December 2026).
+
+| Role | Who | What they did here |
+|---|---|---|
+| Builder | Claude Code (Claude Opus 5.5) | Upgrades, the new layout, the command menu, tests, CI, these docs |
+| Designer | Designer agent on GPT (OpenBot) | A second mockup in parallel, to compare against |
+| Reviewer | Grok (OpenBot) | Critique of the mockups against a checklist |
+| Me | Vinicius | Asked for a senior-level version, set the rules (a reviewer from another company, real screenshots, nothing invented), reviews and merges |
+
+**What I decided**
+- The final word on the design is the checklist in my senior standard, not taste: a separate reviewer model checks hierarchy, contrast, empty states and phone layout.
+- No UI kit. Plain CSS with tokens, so the look is my own and the bundle stays small.
+- Keep the next-task rule simple and explainable. No machine learning.
+
+**What I fixed or changed**
+- The old screen stacked everything in one column (form, stats, chart, list). It now has a sidebar, a grouped list and a side panel.
+- `App.tsx` had 750 lines. It is now split into `Workspace`, the `useTasks` and `useShortcuts` hooks, and `views.ts` (pure, tested).
+
+**What I checked myself**
+- Ran `npm install && npm run dev` on a clean clone and used the demo account: add, finish, undo a delete, ⌘K, dark mode, phone layout.
+- Every screenshot here is the real app, taken with Playwright from the running dev server.
+
+**What the agents got wrong (and the tests caught)**
+- The first color tokens failed WCAG AA contrast. The axe check in the end-to-end tests flagged it, and the muted text got darker.
+- On phones, tapping a task right after adding one missed it: the composer folded and the list jumped. The Playwright phone run caught it.
+- After the React 19 upgrade, an old lockfile kept a second copy of React and every component test failed. A clean install fixed it.
+
+How agents work in this repo: [AGENTS.md](AGENTS.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Roadmap
 
-Done: login and per-user tasks (JWT, bcrypt, 7-day sessions), live demo (frontend on Vercel, API + Postgres on Render), due dates, subtasks and repeating tasks, the "What should I do next?" card, the "Last 14 days" chart with streak, Completed history, Trash with undo, focus timer, dark mode, and the one-click demo account.
-
-Next:
-- Run the web app in Docker too, with `docker compose up` starting everything
-- Task ordering (drag to reorder) and due-date ordering in the list
-
-## Contributing
-
-```bash
-npm run typecheck
-npm test
-```
-
-Run both before you push. Found a bug or want a feature? Open an issue first and say what you want to change. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## About me
-
-I am Vinicius Fernandes, a developer from Rio Grande, RS, Brazil. I am looking for junior fullstack roles, remote, and I am building projects in public to show how I work. If you want to talk about this project or a role, write to me at viniciusfmk36@gmail.com or find me on LinkedIn at https://www.linkedin.com/in/viniciusfmk36/.
+- [ ] Run the web app in Docker too, so `docker compose up` starts everything
+- [ ] Drag to reorder tasks inside a group
+- [ ] Row actions for subtasks on phones (today they are desktop only)
+- [ ] Move the database off the Render free plan before it expires (January 2027)
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+I'm Vinicius Fernandes, a developer from Rio Grande, Brazil, looking for remote junior fullstack roles. LinkedIn: https://www.linkedin.com/in/viniciusfmk36/

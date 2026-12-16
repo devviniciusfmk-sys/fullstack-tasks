@@ -1,10 +1,9 @@
-import { CalendarCheck, CalendarClock, CalendarRange, type LucideIcon } from "lucide-react";
 import { dateAfter, todayString } from "../dueDates";
 
-const QUICK_DATES: { label: string; days: number; icon: LucideIcon }[] = [
-  { label: "Today", days: 0, icon: CalendarCheck },
-  { label: "Tomorrow", days: 1, icon: CalendarClock },
-  { label: "Next week", days: 7, icon: CalendarRange },
+const QUICK_DATES = [
+  { label: "Today", days: 0 },
+  { label: "Tomorrow", days: 1 },
+  { label: "Next week", days: 7 },
 ];
 
 interface DueDateChipsProps {
@@ -24,11 +23,10 @@ export function DueDateChips({ value, onChange }: DueDateChipsProps) {
           <button
             key={chip.label}
             type="button"
-            className="due-chip"
+            className="chip"
             aria-pressed={value === date}
             onClick={() => onChange(date)}
           >
-            <chip.icon size={13} />
             {chip.label}
           </button>
         );

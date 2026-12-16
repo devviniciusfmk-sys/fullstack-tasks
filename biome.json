@@ -21,10 +21,12 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
       "a11y": {
         "noAutofocus": "off",
         "useSemanticElements": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
       }
     }
   },
@@ -33,14 +35,6 @@
       "source": {
         "organizeImports": "on"
       }
-    }
-  },
-  "css": {
-    "linter": {
-      "enabled": false
-    },
-    "formatter": {
-      "enabled": false
     }
   }
 }

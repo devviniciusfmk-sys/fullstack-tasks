@@ -1,19 +1,9 @@
-import {
-  Calendar,
-  Check,
-  FilterX,
-  ListChecks,
-  Pencil,
-  Plus,
-  Repeat,
-  Sparkles,
-  Timer,
-  X,
-} from "lucide-react";
+import { Calendar, ListChecks, ListPlus, Pause, Pencil, Play, Repeat, Timer } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { dueDateLabel, isDueToday, isOverdue } from "../dueDates";
 import type { RepeatRule, Task, TaskStatus } from "../types";
-import { PRIORITY_LABELS, REPEAT_LABELS, STATUS_LABELS } from "../types";
+import { PRIORITY_LABELS, REPEAT_LABELS } from "../types";
+import type { TaskGroup } from "../views";
 import { DeleteButton } from "./DeleteButton";
 import { DueDateChips } from "./DueDateChips";
 
@@ -24,21 +14,23 @@ export interface TaskEditInput {
   repeat: RepeatRule;
 }
 
-interface TaskListProps {
-  tasks: Task[];
+export interface TaskActions {
   onToggleDone: (task: Task) => void;
   onStatusChange: (task: Task, status: TaskStatus) => void;
   onDelete: (task: Task) => void;
   onEdit: (task: Task, input: TaskEditInput) => void;
   onAddSubtask: (parent: Task, title: string) => void;
-  onLoadExamples: () => void;
   onFocus: (task: Task) => void;
+}
+
+interface TaskListProps extends TaskActions {
+  groups: TaskGroup[];
+  /** Every loaded task, used to find each parent's subtasks. */
+  allTasks: Task[];
   /** Completed focus sessions per task id, from localStorage. */
   focusCounts: Record<number, number>;
-  /** True when the account has tasks at all, even if none match the filters. */
-  hasTasks: boolean;
-  /** Resets search, status, priority and date view. */
-  onClearFilters: () => void;
+  /** Task to scroll to and highlight, e.g. picked in the command palette. */
+  highlightId?: number | null;
 }
 
 function EditTaskForm({
@@ -78,10 +70,11 @@ function EditTaskForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="task-edit-form">
+    <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="edit-form">
       <div className="field">
         <label htmlFor={`edit-title-${task.id}`}>Title</label>
         <input
+          className="input"
           id={`edit-title-${task.id}`}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -90,18 +83,20 @@ function EditTaskForm({
         />
       </div>
       <div className="field">
-        <label htmlFor={`edit-description-${task.id}`}>Description</label>
+        <label htmlFor={`edit-description-${task.id}`}>Notes</label>
         <input
+          className="input"
           id={`edit-description-${task.id}`}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={2000}
         />
       </div>
-      <div className="form-row">
+      <div className="edit-row">
         <div className="field">
           <label htmlFor={`edit-due-date-${task.id}`}>Due date</label>
           <input
+            className="input"
             id={`edit-due-date-${task.id}`}
             type="date"
             value={dueDate}
@@ -112,6 +107,7 @@ function EditTaskForm({
         <div className="field">
           <label htmlFor={`edit-repeat-${task.id}`}>Repeat</label>
           <select
+            className="input"
             id={`edit-repeat-${task.id}`}
             value={repeat}
             onChange={(e) => setRepeat(e.target.value as RepeatRule)}
@@ -128,245 +124,260 @@ function EditTaskForm({
           {error}
         </p>
       ) : null}
-      <div className="task-edit-actions">
-        <button type="submit" className="btn btn-primary">
-          <Check size={15} />
-          Save
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={onCancel}>
-          <X size={15} />
+      <div className="edit-actions">
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>
           Cancel
+        </button>
+        <button type="submit" className="btn btn-primary">
+          Save
         </button>
       </div>
     </form>
   );
 }
 
-function SubtaskForm({ parent, onAdd }: { parent: Task; onAdd: (title: string) => void }) {
+function SubtaskForm({
+  parent,
+  onAdd,
+  onClose,
+}: {
+  parent: Task;
+  onAdd: (title: string) => void;
+  onClose: () => void;
+}) {
   const [title, setTitle] = useState("");
-  const [open, setOpen] = useState(false);
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className="btn btn-subtask"
-        onClick={() => setOpen(true)}
-        aria-label={`Add a subtask to ${parent.title}`}
-      >
-        <Plus size={15} />
-        Add subtask
-      </button>
-    );
-  }
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault();
     if (title.trim() === "") return;
     onAdd(title.trim());
     setTitle("");
-    setOpen(false);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="subtask-form">
+    <form
+      onSubmit={handleSubmit}
+      onKeyDown={(e) => e.key === "Escape" && onClose()}
+      className="subtask-form"
+    >
       <label htmlFor={`subtask-${parent.id}`} className="sr-only">
         Subtask for {parent.title}
       </label>
       <input
+        className="input"
         id={`subtask-${parent.id}`}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Add a step…"
+        placeholder="Add a step and press Enter"
         maxLength={200}
         autoFocus
       />
-      <button type="submit" className="btn btn-primary btn-small">
-        <Plus size={14} />
+      <button type="submit" className="btn btn-secondary">
         Add
       </button>
-      <button type="button" className="btn btn-secondary btn-small" onClick={() => setOpen(false)}>
-        <X size={14} />
-        Cancel
+      <button type="button" className="btn btn-ghost" onClick={onClose}>
+        Done
       </button>
     </form>
   );
 }
 
-export function TaskList({
-  tasks,
-  onToggleDone,
-  onStatusChange,
-  onDelete,
-  onEdit,
-  onAddSubtask,
-  onLoadExamples,
-  onFocus,
-  focusCounts,
-  hasTasks,
-  onClearFilters,
-}: TaskListProps) {
-  const [editingId, setEditingId] = useState<number | null>(null);
+interface RowProps extends TaskActions {
+  task: Task;
+  subtasks: Task[];
+  focusCount: number;
+  highlighted: boolean;
+}
 
-  if (tasks.length === 0) {
+function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowProps) {
+  const [editing, setEditing] = useState(false);
+  const [addingSub, setAddingSub] = useState(false);
+  const isSubtask = task.parentId !== null;
+  const done = task.status === "done";
+  const label = dueDateLabel(task);
+  const tone = isOverdue(task) ? "overdue" : isDueToday(task) ? "today" : "";
+  const subDone = subtasks.filter((s) => s.status === "done").length;
+
+  if (editing) {
     return (
-      <div className="empty-state">
-        <span className="empty-state-icon" aria-hidden="true">
-          <Check size={28} color="#4f46e5" strokeWidth={2.2} />
-        </span>
-        {hasTasks ? (
-          <>
-            <p className="empty-state">No tasks match these filters.</p>
-            <button type="button" className="btn btn-secondary" onClick={onClearFilters}>
-              <FilterX size={15} />
-              Clear filters
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="empty-state">Nothing to do. Add a task above.</p>
-            <button type="button" className="btn btn-secondary" onClick={onLoadExamples}>
-              <Sparkles size={15} />
-              Load example tasks
-            </button>
-          </>
-        )}
-      </div>
-    );
-  }
-
-  const parents = tasks.filter((t) => t.parentId === null);
-  const childrenByParent = new Map<number, Task[]>();
-  for (const t of tasks) {
-    if (t.parentId !== null) {
-      const list = childrenByParent.get(t.parentId) ?? [];
-      list.push(t);
-      childrenByParent.set(t.parentId, list);
-    }
-  }
-
-  function renderTaskRow(task: Task, isSubtask: boolean) {
-    const label = dueDateLabel(task);
-    const overdue = isOverdue(task);
-    const dueToday = isDueToday(task);
-    const focusCount = focusCounts[task.id] ?? 0;
-    return (
-      <>
-        <label className="task-title">
-          <input
-            type="checkbox"
-            className={`task-checkbox checkbox-${task.priority}`}
-            checked={task.status === "done"}
-            onChange={() => onToggleDone(task)}
-            aria-label={`Mark "${task.title}" as ${task.status === "done" ? "not done" : "done"}`}
-          />{" "}
-          <strong className={task.status === "done" ? "done" : undefined}>{task.title}</strong>
-        </label>
-        <div className="task-meta">
-          <span className={`pill pill-${task.priority}`}>
-            {PRIORITY_LABELS[task.priority]} priority
-          </span>
-          {label ? (
-            <span className={`due-label${overdue ? " due-overdue" : dueToday ? " due-today" : ""}`}>
-              <Calendar size={12} />
-              {label}
-            </span>
-          ) : null}
-          {task.repeat !== "none" ? (
-            <span className="repeat-label">
-              <Repeat size={12} />
-              {REPEAT_LABELS[task.repeat]}
-            </span>
-          ) : null}
-          {focusCount > 0 ? (
-            <span className="focus-count">
-              <Timer size={12} />
-              {focusCount} focus {focusCount === 1 ? "session" : "sessions"}
-            </span>
-          ) : null}
-          <select
-            aria-label={`Status for ${task.title}`}
-            value={task.status}
-            onChange={(e) => onStatusChange(task, e.target.value as TaskStatus)}
-          >
-            {(Object.keys(STATUS_LABELS) as TaskStatus[]).map((status) => (
-              <option key={status} value={status}>
-                {STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-          <div className="task-actions">
-            {task.status !== "done" ? (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => onFocus(task)}
-                aria-label={`Focus on ${task.title}`}
-              >
-                <Timer size={15} />
-                Focus
-              </button>
-            ) : null}
-            {!isSubtask ? (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setEditingId(task.id)}
-                aria-label={`Edit ${task.title}`}
-              >
-                <Pencil size={15} />
-                Edit
-              </button>
-            ) : null}
-            <DeleteButton label={task.title} onDelete={() => onDelete(task)} />
-          </div>
-        </div>
-        {task.description ? <p className="task-description">{task.description}</p> : null}
-      </>
+      <li className="task task-editing">
+        <EditTaskForm
+          task={task}
+          onSave={(input) => {
+            actions.onEdit(task, input);
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      </li>
     );
   }
 
   return (
-    <ul className="task-list">
-      {parents.map((task) => {
-        const subtasks = childrenByParent.get(task.id) ?? [];
-        const doneCount = subtasks.filter((s) => s.status === "done").length;
-        const editing = editingId === task.id;
-        return (
-          <li key={task.id} className={`task-card priority-${task.priority}`}>
-            {editing ? (
-              <EditTaskForm
+    <li
+      id={`task-${task.id}`}
+      className={`task${done ? " done" : ""}${highlighted ? " highlighted" : ""}`}
+    >
+      <input
+        type="checkbox"
+        className={`check p-${task.priority}`}
+        checked={done}
+        onChange={() => actions.onToggleDone(task)}
+        aria-label={`Mark "${task.title}" as ${done ? "not done" : "done"}`}
+      />
+      <div className="task-body">
+        <p className="task-title">
+          {task.title}
+          <span className="sr-only">, {PRIORITY_LABELS[task.priority]} priority</span>
+        </p>
+        {task.description ? <p className="task-desc">{task.description}</p> : null}
+        {label || task.repeat !== "none" || subtasks.length > 0 || focusCount > 0 ? (
+          <div className="meta">
+            {label ? (
+              <span className={tone}>
+                <Calendar className="i i-xs" aria-hidden="true" />
+                {label}
+              </span>
+            ) : null}
+            {task.repeat !== "none" ? (
+              <span>
+                <Repeat className="i i-xs" aria-hidden="true" />
+                {REPEAT_LABELS[task.repeat]}
+              </span>
+            ) : null}
+            {subtasks.length > 0 ? (
+              <span>
+                <ListChecks className="i i-xs" aria-hidden="true" />
+                {subDone} of {subtasks.length} subtasks done
+              </span>
+            ) : null}
+            {focusCount > 0 ? (
+              <span>
+                <Timer className="i i-xs" aria-hidden="true" />
+                {focusCount} focus {focusCount === 1 ? "session" : "sessions"}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <div className="task-side">
+        {task.status === "in_progress" ? <span className="status-tag">In progress</span> : null}
+        <div className="task-actions">
+          {!done && !isSubtask ? (
+            <button
+              type="button"
+              className="icon-btn hide-sm"
+              onClick={() =>
+                actions.onStatusChange(task, task.status === "in_progress" ? "todo" : "in_progress")
+              }
+              aria-label={`${task.status === "in_progress" ? "Pause" : "Start"} ${task.title}`}
+              title={task.status === "in_progress" ? "Move back to to do" : "Mark in progress"}
+            >
+              {task.status === "in_progress" ? <Pause className="i" /> : <Play className="i" />}
+            </button>
+          ) : null}
+          {!done ? (
+            <button
+              type="button"
+              className="icon-btn hide-sm"
+              onClick={() => actions.onFocus(task)}
+              aria-label={`Focus on ${task.title}`}
+              title="Focus timer"
+            >
+              <Timer className="i" />
+            </button>
+          ) : null}
+          {!isSubtask && !done ? (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setAddingSub(true)}
+              aria-label={`Add a subtask to ${task.title}`}
+              title="Add subtask"
+            >
+              <ListPlus className="i" />
+            </button>
+          ) : null}
+          {!isSubtask && !done ? (
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setEditing(true)}
+              aria-label={`Edit ${task.title}`}
+              title="Edit"
+            >
+              <Pencil className="i" />
+            </button>
+          ) : null}
+          <DeleteButton label={task.title} onDelete={() => actions.onDelete(task)} />
+        </div>
+      </div>
+      {subtasks.length > 0 || addingSub ? (
+        <div className="task-children">
+          {subtasks.length > 0 ? (
+            <ul className="subtasks">
+              {subtasks.map((sub) => (
+                <TaskRow
+                  key={sub.id}
+                  task={sub}
+                  subtasks={[]}
+                  focusCount={0}
+                  highlighted={false}
+                  {...actions}
+                />
+              ))}
+            </ul>
+          ) : null}
+          {addingSub ? (
+            <SubtaskForm
+              parent={task}
+              onAdd={(title) => actions.onAddSubtask(task, title)}
+              onClose={() => setAddingSub(false)}
+            />
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+export function TaskList({
+  groups,
+  allTasks,
+  focusCounts,
+  highlightId,
+  ...actions
+}: TaskListProps) {
+  const childrenOf = new Map<number, Task[]>();
+  for (const t of allTasks) {
+    if (t.parentId !== null) {
+      const list = childrenOf.get(t.parentId) ?? [];
+      list.push(t);
+      childrenOf.set(t.parentId, list);
+    }
+  }
+
+  return (
+    <div className="groups">
+      {groups.map((group) => (
+        <section key={group.id} className="group" aria-labelledby={`group-${group.id}`}>
+          <h2 id={`group-${group.id}`} className={`group-head${group.tone ? " is-late" : ""}`}>
+            {group.title} <span className="num">{group.tasks.length}</span>
+          </h2>
+          <ul className="tasks">
+            {group.tasks.map((task) => (
+              <TaskRow
+                key={task.id}
                 task={task}
-                onSave={(input) => {
-                  onEdit(task, input);
-                  setEditingId(null);
-                }}
-                onCancel={() => setEditingId(null)}
+                subtasks={childrenOf.get(task.id) ?? []}
+                focusCount={focusCounts[task.id] ?? 0}
+                highlighted={highlightId === task.id}
+                {...actions}
               />
-            ) : (
-              renderTaskRow(task, false)
-            )}
-            {subtasks.length > 0 ? (
-              <p className="subtask-progress">
-                <ListChecks size={14} />
-                {doneCount} of {subtasks.length} subtasks done
-              </p>
-            ) : null}
-            {subtasks.length > 0 ? (
-              <ul className="subtask-list">
-                {subtasks.map((sub) => (
-                  <li key={sub.id} className="subtask-row">
-                    {renderTaskRow(sub, true)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {!editing ? (
-              <SubtaskForm parent={task} onAdd={(title) => onAddSubtask(task, title)} />
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
