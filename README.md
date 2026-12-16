@@ -26,6 +26,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Views in the sidebar:** All tasks, Today, Next 7 days, Overdue, Completed and Trash, each with a live count.
 - **Grouped list:** Overdue, Today, Next 7 days, Later and No date, so the urgent things are always on top.
 - **Quick add:** type a title and press Enter. Priority, Today / Tomorrow, a date and repeat are one click each.
+- **Add by voice:** press the mic and say "send the invoice tomorrow, high priority". The draft fills in (title, day, priority, repeat) and you press Enter to save. English and Portuguese. It uses the browser's own speech engine (Chrome, Edge, Safari), so there is no server cost; where the browser has none, the mic does not show.
 - **Command menu (⌘K / Ctrl+K):** search tasks, jump to a view, toggle dark mode, or type a new task and press Enter.
 - **Subtasks, due dates and repeating tasks** (daily, weekly, monthly). A repeating task comes back when you finish it.
 - **Focus timer** (25/5, 50/10 or custom) that counts sessions per task.
@@ -130,7 +131,7 @@ npm run e2e                                     # Playwright, starts API + web f
 ```
 
 - **API (48 tests):** auth, per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Three of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
-- **Web (67 tests):** the next-task rule, view grouping and counts, the quick-add composer, the command menu, the task list, the chart, the focus timer logic and what happens when the API fails.
+- **Web (75 tests):** the next-task rule, view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the task list, the chart, the focus timer logic and what happens when the API fails.
 - **End-to-end (5 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
 ## How I built it

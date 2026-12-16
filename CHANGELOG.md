@@ -5,6 +5,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Added
+- Add a task by voice: a mic in the quick add fills the title, day, priority and repeat from one sentence (English and Portuguese).
 - Landing page before sign-in, with an animated copy of the app, the Up next rule and the features. Login moved to `#signin`.
 - New logo and favicon: a check mark that turns into an arrow.
 - Small icon animations on hover and keyboard focus, off with "reduce motion".

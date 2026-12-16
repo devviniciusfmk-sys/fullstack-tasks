@@ -79,3 +79,10 @@ Format: context → decision → cost.
 - **Decision:** `vite-plugin-pwa` with a generated service worker that precaches the app shell and updates itself. API responses are not cached, so tasks are never stale.
 - **Cost:** No offline editing yet. A new deploy shows up on the next visit, not instantly. The build pulls `workbox-build`, which has moderate `npm audit` warnings in its own dev dependencies (build time only, not shipped).
 - **Decided by:** Vinicius
+
+## D12 · Voice input with the browser's speech engine, reviewed before saving (2026-12-16)
+
+- **Context:** Typing a task on the phone is slow. Todoist and others now let you speak a task. Vinicius asked for a mic in the quick add.
+- **Decision:** The Web Speech API in the browser turns speech into text, and a small rule-based parser (`voiceTask.ts`) pulls out the day, priority and repeat. The draft fills the composer; the user presses Enter. No AI model and no server.
+- **Cost:** Firefox has no speech recognition, so the mic is hidden there. In Chrome the audio goes to the browser maker's speech service. The parser only knows the phrases in its rules; anything else stays in the title.
+- **Decided by:** Claude Code, asked for by Vinicius
