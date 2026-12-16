@@ -71,6 +71,7 @@ Format: context → decision → cost.
 - **Context:** The first screen was a login form with a static preview. It did not show what the app does, and the icons felt flat.
 - **Decision:** A landing page with a live HTML copy of the app (`HeroDemo`), scroll reveals and small icon gestures. Motion (the library) runs the landing animations and is lazy-loaded with the page; icon gestures are plain CSS classes. Everything respects `prefers-reduced-motion`. The new logo (a check that becomes an arrow) replaces the plain check.
 - **Cost:** About 40 kB gzipped more for visitors who are not signed in. One more thing to keep accessible (axe now scans the landing page too).
+- **Review (M-020):** the first version scored 8 of 12 with a reviewer from another company. The hero looped forever, some entrances took 900 ms, a few things still moved with reduced motion, and some phone tap targets were under 44 px. All 16 notes are applied; the per-icon gestures became one small scale.
 - **Decided by:** Claude Code, asked for by Vinicius; design reviewed by a model of another company
 
 ## D11 · Installable as a PWA (2026-12-16)

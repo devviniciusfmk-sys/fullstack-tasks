@@ -36,8 +36,8 @@ flowchart TB
 ```
 
 - **`App.tsx`** decides between the landing page, the login page (`#signin`) and the workspace, and owns the saved login.
-- **`components/landing/`** is the page before sign-in. It is loaded with `React.lazy`, so the Motion library (about 40 kB gzipped) is only downloaded there. `HeroDemo` is a small HTML copy of the app that plays a loop on a timer while it is on screen; with "reduce motion" it stays still.
-- **`styles/motion.css`** holds the logo drawing and the icon gestures. An icon opts in with a class (`ia-spin`, `ia-shake`, `ia-nudge`...) and the gesture runs when its button or link is hovered or focused. All of it sits inside `prefers-reduced-motion: no-preference`.
+- **`components/landing/`** is the page before sign-in. It is loaded with `React.lazy`, so the Motion library (about 40 kB gzipped) is only downloaded there. `HeroDemo` is a small HTML copy of the app that plays its five steps once while it is on screen and stops on the last one; a Replay button (outside the `aria-hidden` picture) plays it again. With "reduce motion" it shows the last step and every block is visible on the first frame. Animations only use `transform` and `opacity`.
+- **`styles/motion.css`** holds the logo drawing and the icon gesture. An icon opts in with an `ia-*` class and grows to 108% in 180 ms when its button or link is hovered or focused. It sits inside `prefers-reduced-motion: no-preference`.
 - **PWA:** `vite-plugin-pwa` writes the manifest and a Workbox service worker that precaches the built files. API calls go to another origin and are never cached.
 - **`Workspace.tsx`** owns the screen state: the current view, the priority filter, the sort order, the command menu, the mobile drawer and the focus timer.
 - **`hooks/useTasks.ts`** owns the data. It loads all tasks in one request, plus the 14-day stats. Every change calls the API and then reloads, so the screen always shows what the server has. Status changes (checkbox, Start, Done) are optimistic: the row flips at once, and a failed request reloads the real state.

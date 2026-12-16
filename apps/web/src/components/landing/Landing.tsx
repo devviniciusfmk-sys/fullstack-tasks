@@ -1,14 +1,35 @@
-import { ArrowRight, CalendarRange, Command, Repeat, Sparkles, Timer, Undo2 } from "lucide-react";
-import { domAnimation, LazyMotion, MotionConfig, m } from "motion/react";
-import type { ReactNode } from "react";
+import {
+  ArrowRight,
+  CalendarRange,
+  Command,
+  Menu,
+  Repeat,
+  Sparkles,
+  Timer,
+  Undo2,
+  X,
+} from "lucide-react";
+import { domAnimation, LazyMotion, MotionConfig, m, useReducedMotion } from "motion/react";
+import { type ReactNode, useEffect, useState } from "react";
 import { LogoMark } from "../Logo";
 import { HeroDemo } from "./HeroDemo";
 
-/** GitHub's mark (Lucide 1.x dropped brand icons). */
+/** GitHub's mark, drawn with the same 1.75 stroke as the other icons
+ *  (Lucide 1.x dropped brand icons). */
 function GithubMark() {
   return (
-    <svg className="i i-sm ia-pop" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+    <svg
+      className="i i-sm ia-pop"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+      <path d="M9 18c-4.51 2-5-2-7-2" />
     </svg>
   );
 }
@@ -44,13 +65,15 @@ function Reveal({
   delay?: number;
   className?: string;
 }) {
+  // With reduced motion the block is simply there on the first frame.
+  const reduce = useReducedMotion();
   return (
     <m.div
       className={className}
-      initial={{ opacity: 0, y: 24 }}
+      initial={reduce ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.6, delay, ease }}
+      transition={{ duration: 0.4, delay, ease }}
     >
       {children}
     </m.div>
@@ -59,6 +82,24 @@ function Reveal({
 
 /** The page people see before they sign in: what NextUp does, shown working. */
 export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
+  const reduce = useReducedMotion();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Following a page link changes the hash; the menu closes with it.
+  useEffect(() => {
+    const close = () => setMenuOpen(false);
+    window.addEventListener("hashchange", close);
+    return () => window.removeEventListener("hashchange", close);
+  }, []);
+  const pageLinks = (
+    <>
+      <a href="#how">How it picks</a>
+      <a href="#features">Features</a>
+      <a href={REPO}>
+        <GithubMark />
+        GitHub
+      </a>
+    </>
+  );
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
@@ -69,12 +110,7 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
               <span className="brand-name">NextUp</span>
             </a>
             <nav className="l-links" aria-label="Page">
-              <a href="#how">How it picks</a>
-              <a href="#features">Features</a>
-              <a href={REPO}>
-                <GithubMark />
-                GitHub
-              </a>
+              {pageLinks}
             </nav>
             <div className="l-nav-cta">
               <button type="button" className="btn btn-ghost" onClick={onSignIn}>
@@ -84,13 +120,28 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                 Try the demo
               </button>
             </div>
+            <button
+              type="button"
+              className="icon-btn l-menu-btn"
+              aria-label={menuOpen ? "Close menu" : "Menu"}
+              aria-expanded={menuOpen}
+              aria-controls="l-menu"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? <X className="i" /> : <Menu className="i" />}
+            </button>
+            {menuOpen ? (
+              <nav id="l-menu" className="l-menu" aria-label="Page">
+                {pageLinks}
+              </nav>
+            ) : null}
           </header>
 
           <main id="top">
             <section className="l-hero">
               <m.div
                 className="l-hero-copy"
-                initial="hidden"
+                initial={reduce ? false : "hidden"}
                 animate="show"
                 variants={{ show: { transition: { staggerChildren: 0.08 } } }}
               >
@@ -98,9 +149,7 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                   <Sparkles className="i i-sm ia-twinkle" aria-hidden="true" />
                   Open source task manager
                 </m.p>
-                <m.h1 variants={fadeUp}>
-                  Your list, <span className="l-grad">minus the guessing.</span>
-                </m.h1>
+                <m.h1 variants={fadeUp}>See the one task to do now.</m.h1>
                 <m.p className="l-lead" variants={fadeUp}>
                   NextUp looks at priority, due dates and what you already started. Then it tells
                   you the one task to do now, and why.
@@ -120,7 +169,7 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                   </button>
                 </m.div>
                 <m.p className="l-fine" variants={fadeUp}>
-                  No sign-up for the demo. The free server can take a minute to wake up.
+                  No account for the demo.
                 </m.p>
                 {busy ? (
                   <p role="status" className="auth-status">
@@ -135,17 +184,13 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
               </m.div>
               <m.div
                 className="l-hero-art"
-                initial={{ opacity: 0, y: 32, rotateX: 8 }}
-                animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                transition={{ duration: 0.9, delay: 0.25, ease }}
+                initial={reduce ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.08, ease }}
               >
                 <HeroDemo />
               </m.div>
             </section>
-
-            <p className="l-stack">
-              React 19 · Express 5 · PostgreSQL · Vitest · Playwright · axe · GitHub Actions
-            </p>
 
             <section className="l-section" id="how" aria-labelledby="how-title">
               <Reveal>
@@ -161,10 +206,10 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                   <m.li
                     key={rule.n}
                     className="l-rule"
-                    initial={{ opacity: 0, y: 24 }}
+                    initial={reduce ? false : { opacity: 0, y: 16 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.3 }}
-                    transition={{ duration: 0.6, delay: i * 0.12, ease }}
+                    transition={{ duration: 0.4, delay: i * 0.08, ease }}
                   >
                     <span className="l-rule-n num">{rule.n}</span>
                     <h3>{rule.title}</h3>
@@ -190,10 +235,11 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                     {["Overdue", "Today", "Next 7 days", "Later"].map((g, i) => (
                       <m.span
                         key={g}
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${[38, 82, 64, 46][i]}%` }}
+                        style={{ width: `${[38, 82, 64, 46][i]}%` }}
+                        initial={reduce ? false : { scaleX: 0 }}
+                        whileInView={{ scaleX: 1 }}
                         viewport={{ once: true }}
-                        transition={{ duration: 0.8, delay: 0.2 + i * 0.1, ease }}
+                        transition={{ duration: 0.4, delay: 0.1 + i * 0.06, ease }}
                         className={i === 0 ? "is-late" : i === 1 ? "is-today" : ""}
                       >
                         {g}
@@ -218,15 +264,8 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                   </p>
                   <svg className="l-ring" viewBox="0 0 64 64" aria-hidden="true">
                     <circle cx="32" cy="32" r="26" />
-                    <m.circle
-                      cx="32"
-                      cy="32"
-                      r="26"
-                      initial={{ pathLength: 0 }}
-                      whileInView={{ pathLength: 0.72 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 1.4, ease }}
-                    />
+                    {/* A still ring at 72%: it shows a timer, it does not need to move. */}
+                    <circle cx="32" cy="32" r="26" pathLength={1} strokeDasharray="0.72 1" />
                   </svg>
                 </Reveal>
                 <Reveal className="l-card" delay={0.16}>
@@ -270,6 +309,9 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
 
           <footer className="l-foot">
             <span>Built by Vinicius Fernandes · MIT license</span>
+            <span className="l-stack">
+              React 19 · Express 5 · PostgreSQL · Vitest · Playwright · axe · GitHub Actions
+            </span>
             <a href={REPO}>Source on GitHub</a>
           </footer>
         </div>
@@ -280,5 +322,5 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease } },
 };
