@@ -151,7 +151,7 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 
 **What I checked myself**
 - Ran `npm install && npm run dev` on a clean clone and used the demo account: add, finish, undo a delete, ⌘K, dark mode, phone layout.
-- Every screenshot here is the real app, taken with Playwright from the running dev server.
+- Every screenshot here is the real app, taken by `npm run screenshots` (Playwright) from the running dev server, so they can be redone after any change.
 
 **Landing page and motion (December 16)**
 - I asked for a landing page that a junior would not make, animated icons and a real logo. The logo is a check mark whose long stroke turns into an arrow: done, and on to the next one.
