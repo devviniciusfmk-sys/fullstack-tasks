@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 async function register(page: Page): Promise<void> {
-  await page.goto("/");
+  await page.goto("/#signin");
   await page.getByRole("button", { name: "Create one" }).click();
   await page
     .getByLabel("Email")
@@ -55,13 +55,30 @@ test("the command menu adds a task and jumps to it", async ({ page, isMobile }) 
 
 test("the demo account opens with a suggestion for what to do next", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Try the demo/ }).click();
+  await page.getByRole("button", { name: "Try the demo" }).first().click();
   await expect(page.getByRole("status").filter({ hasText: "Shared demo account" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Up next" }).first()).toBeVisible();
 });
 
-test("login and workspace have no serious accessibility problems", async ({ page }) => {
+test("the landing page leads to the sign-in form", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("minus the guessing");
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page).toHaveURL(/#signin$/);
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+test("landing, login and workspace have no serious accessibility problems", async ({ page }) => {
+  await page.goto("/");
+  // Scroll once so every section has faded in before axe reads the colors.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(1200);
+  const landing = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(
+    landing.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+  ).toEqual([]);
+
+  await page.goto("/#signin");
   const login = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(login.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual(
     [],
