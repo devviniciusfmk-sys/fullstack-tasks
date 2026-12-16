@@ -28,6 +28,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Quick add:** type a title and press Enter. Priority, Today / Tomorrow, a date and repeat are one click each.
 - **Add by voice:** press the mic and say "send the invoice tomorrow, high priority". The draft fills in (title, day, priority, repeat) and you press Enter to save. English and Portuguese. It uses the browser's own speech engine (Chrome, Edge, Safari), so there is no server cost; where the browser has none, the mic does not show.
 - **Use it from Claude or Codex (MCP):** NextUp ships an MCP server ([apps/mcp](apps/mcp)). Create a token in the account menu ("Connect an AI agent"), paste the config it shows, and ask your agent "what should I do next?" or "add 'call the bank' for tomorrow". The agent gets four tools: `whats_next`, `list_tasks`, `add_task`, `complete_task`. Tokens can be revoked any time.
+- **Tasks from a photo:** take a photo of an appointment card, a bill or a note. A vision model on the server suggests up to 5 tasks (title, date, priority, details), and you check, edit and pick before anything is saved. It runs on the server's OpenRouter key with free models only and a daily limit per account (10 by default). Without a key on the server, the camera button does not show.
 - **Command menu (⌘K / Ctrl+K):** search tasks, jump to a view, toggle dark mode, or type a new task and press Enter.
 - **Subtasks, due dates and repeating tasks** (daily, weekly, monthly). A repeating task comes back when you finish it.
 - **Focus timer** (25/5, 50/10 or custom) that counts sessions per task.
@@ -137,10 +138,10 @@ npm run e2e                                     # Playwright, starts API + web f
 ```
 
 - **Core (7 tests):** the Up next rule, shared by the app and the MCP server.
-- **API (55 tests):** auth, access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Four of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
+- **API (64 tests):** auth, photo import (drafts are never saved, daily limit, free models only, fallback to the next model, cleaning what the model returns), access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Four of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
 - **MCP (6 tests):** the server talks to a real API on a free port through an MCP client, the same path Claude would use: add, pick next, complete, filter, a wrong id, a revoked token.
-- **Web (73 tests):** view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the task list, the chart, the focus timer logic and what happens when the API fails.
-- **End-to-end (6 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), and an axe check for serious accessibility problems on the landing page, the login page and the app.
+- **Web (76 tests):** view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the photo review, the task list, the chart, the focus timer logic and what happens when the API fails.
+- **End-to-end (7 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), a photo whose drafts are reviewed before saving (the model's answer is stubbed), and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
 ## How I built it
 
@@ -176,6 +177,11 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 - I wanted my agents (Claude, Codex, the bots on my server) to use the same list I use. MCP is the standard way to give an agent tools, so NextUp got its own server.
 - The agent never sees my password. It gets a personal access token that only works on tasks, and the server stores only its hash. A token cannot create more tokens.
 - I moved the Up next rule into a small shared package first, so "what's next" in Claude is the same answer as in the app.
+
+**Tasks from a photo (December 16)**
+- The AI runs in the API, not in the browser. The key stays on the server, and the daily limit is the same for everyone. If the browser called the model, anyone could copy the key or skip the limit.
+- Only free models, and the code refuses a paid one unless I turn it on on purpose. When one free model is busy, it tries the next.
+- The model only suggests. Every draft goes through a review screen, because a model can misread a date.
 
 **What the agents got wrong (and the tests caught)**
 - The first color tokens failed WCAG AA contrast. The axe check in the end-to-end tests flagged it, and the muted text got darker.

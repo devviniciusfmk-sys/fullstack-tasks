@@ -59,6 +59,13 @@ flowchart TB
 - **Personal access tokens** are for agents, not people. `POST /api/auth/tokens` (needs a normal login) returns a token like `nxt_` + 43 random characters, once. The table `access_tokens` keeps only its SHA-256 hash, a short prefix for the list, and when it was last used. A random 256-bit token cannot be guessed, so a fast hash is enough; bcrypt would only slow down every agent request.
 - `requireAuth` on `/api/tasks` accepts a JWT or an access token. The token routes accept only a JWT, so a leaked token cannot mint more tokens. The shared demo account cannot create tokens (403), and each account has at most 10.
 
+## Tasks from a photo
+
+- `GET /api/features` tells the app whether photo import is on (`OPENROUTER_API_KEY` set). The composer shows a camera button only then.
+- `PhotoImport.tsx` lets the user pick or take a photo, shrinks it in the browser (`photo.ts`, canvas, JPEG, max 1600 px) and posts it as a data URL.
+- `routes/photo.ts` is mounted before the global JSON parser with its own 5 MB limit, behind `requireAuth`. It checks the image type, takes one unit of the per-user daily limit (`DailyLimit`), and asks `PhotoReader` for drafts.
+- `photo.ts` holds the OpenRouter reader: a system prompt with today's date, the image, and a JSON schema. It tries each model in `PHOTO_MODELS` until one answers with JSON, then `cleanDrafts` keeps only valid titles, real dates and known priorities. Nothing is written to the database; the user saves the drafts they keep through the normal `POST /api/tasks`.
+
 ## MCP server
 
 ```mermaid
@@ -110,8 +117,8 @@ Live: the frontend runs on Vercel, the API on Render and Postgres on Neon, with 
 ## Testing
 
 - **Core** (`packages/core`): 7 tests for the Up next rule.
-- **API** (`apps/api`, Vitest + Supertest): 51 tests against the in-memory stores (auth, access tokens, validation, per-user isolation, trash and restore, repeating tasks, demo, stats) and 4 in `postgres.test.ts` against a real Postgres. Those 4 run only when `TEST_DATABASE_URL` is set; CI starts a Postgres 16 service for them, and they run the migrations twice to prove they are safe to repeat.
+- **API** (`apps/api`, Vitest + Supertest): 60 tests against the in-memory stores (auth, photo import, access tokens, validation, per-user isolation, trash and restore, repeating tasks, demo, stats) and 4 in `postgres.test.ts` against a real Postgres. Those 4 run only when `TEST_DATABASE_URL` is set; CI starts a Postgres 16 service for them, and they run the migrations twice to prove they are safe to repeat.
 - **MCP** (`apps/mcp`): 6 tests. They start the real API (in-memory) on a free port, create a user and a token, and call the tools through an MCP client over an in-memory transport.
-- **Web** (`apps/web`, Vitest + Testing Library): 73 tests. The pure parts (`views.ts`, `voiceTask.ts`, `dueDates.ts`, `stats.ts`, `focusTimer.ts`) are tested directly; the components (task list, composer, command menu, agent dialog, completed view, trash, chart) through the screen, the way a user uses them. `useTasks` is tested with a mocked API for the failure paths: a refused create keeps the draft, a failed status change rolls back, and emptying the trash purges one task per tree.
-- **End-to-end** (`e2e/`, Playwright): 6 flows on a desktop and a phone viewport, against the real API (in-memory) and the Vite dev server: sign up → add → finish, the command menu, the demo account, landing → sign-in, an agent token that adds a task through the API (desktop only, with an axe scan of the dialog), and an axe scan of the landing page, login and app that fails on any serious or critical WCAG A/AA problem.
+- **Web** (`apps/web`, Vitest + Testing Library): 76 tests. The pure parts (`views.ts`, `voiceTask.ts`, `dueDates.ts`, `stats.ts`, `focusTimer.ts`) are tested directly; the components (task list, composer, command menu, agent dialog, photo review, completed view, trash, chart) through the screen, the way a user uses them. `useTasks` is tested with a mocked API for the failure paths: a refused create keeps the draft, a failed status change rolls back, and emptying the trash purges one task per tree.
+- **End-to-end** (`e2e/`, Playwright): 7 flows on a desktop and a phone viewport, against the real API (in-memory) and the Vite dev server: sign up → add → finish, the command menu, the demo account, landing → sign-in, an agent token that adds a task through the API (desktop only, with an axe scan of the dialog), a photo turned into drafts and reviewed before saving (the model's reply is stubbed with `page.route`), and an axe scan of the landing page, login and app that fails on any serious or critical WCAG A/AA problem.
 - **CI** (`.github/workflows/ci.yml`), on every push to main and every pull request: lint (Biome) + typecheck + unit tests + build, API tests on Postgres, end-to-end, and the docs check (`scripts/check_docs.sh`). When all pass, the `deploy` job publishes to Vercel (D8).
