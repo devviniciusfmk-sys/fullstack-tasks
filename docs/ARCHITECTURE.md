@@ -19,7 +19,8 @@ Two npm workspaces in one repo: `apps/web` (the React app) and `apps/api` (the E
 
 ```mermaid
 flowchart TB
-    App["App.tsx<br/>login or workspace"] --> Auth["AuthScreen"]
+    App["App.tsx<br/>landing, login or workspace"] --> Land["Landing (lazy)<br/>HeroDemo · Motion"]
+    App --> Auth["AuthScreen"]
     App --> WS["Workspace.tsx<br/>layout + view state"]
     WS --> Hook["useTasks()<br/>tasks, stats, trash, undo<br/>every change → API → reload"]
     WS --> Keys["useShortcuts()<br/>⌘K, N, /, F, D"]
@@ -27,7 +28,10 @@ flowchart TB
     WS --> UI["Sidebar · Composer · TaskList<br/>NextTaskCard · StatsBar · Chart<br/>CommandPalette · FocusTimer"]
 ```
 
-- **`App.tsx`** only decides between the login page and the workspace, and owns the saved login.
+- **`App.tsx`** decides between the landing page, the login page (`#signin`) and the workspace, and owns the saved login.
+- **`components/landing/`** is the page before sign-in. It is loaded with `React.lazy`, so the Motion library (about 40 kB gzipped) is only downloaded there. `HeroDemo` is a small HTML copy of the app that plays a loop on a timer while it is on screen; with "reduce motion" it stays still.
+- **`styles/motion.css`** holds the logo drawing and the icon gestures. An icon opts in with a class (`ia-spin`, `ia-shake`, `ia-nudge`...) and the gesture runs when its button or link is hovered or focused. All of it sits inside `prefers-reduced-motion: no-preference`.
+- **PWA:** `vite-plugin-pwa` writes the manifest and a Workbox service worker that precaches the built files. API calls go to another origin and are never cached.
 - **`Workspace.tsx`** owns the screen state: the current view, the priority filter, the sort order, the command menu, the mobile drawer and the focus timer.
 - **`hooks/useTasks.ts`** owns the data. It loads all tasks in one request, plus the 14-day stats. Every change calls the API and then reloads, so the screen always shows what the server has. Status changes (checkbox, Start, Done) are optimistic: the row flips at once, and a failed request reloads the real state.
 - **`views.ts`** is pure: given the tasks, a view and today's date, it returns the groups to show (Overdue, Today, Next 7 days, Later, No date) and the counts for the sidebar. Only top-level tasks are grouped; subtasks render under their parent.
@@ -80,5 +84,5 @@ Live: the frontend runs on Vercel, the API on Render and Postgres on Neon, with 
 
 - **API** (`apps/api`, Vitest + Supertest): 45 tests against the in-memory stores (auth, validation, per-user isolation, trash and restore, repeating tasks, demo, stats) and 3 in `postgres.test.ts` against a real Postgres. Those 3 run only when `TEST_DATABASE_URL` is set; CI starts a Postgres 16 service for them, and they run the migrations twice to prove they are safe to repeat.
 - **Web** (`apps/web`, Vitest + Testing Library): 67 tests. The pure parts (`views.ts`, `nextTask.ts`, `dueDates.ts`, `stats.ts`, `focusTimer.ts`) are tested directly; the components (task list, composer, command menu, completed view, trash, chart) through the screen, the way a user uses them. `useTasks` is tested with a mocked API for the failure paths: a refused create keeps the draft, a failed status change rolls back, and emptying the trash purges one task per tree.
-- **End-to-end** (`e2e/`, Playwright): 4 flows on a desktop and a phone viewport, against the real API (in-memory) and the Vite dev server: sign up → add → finish, the command menu, the demo account, and an axe scan that fails on any serious or critical WCAG A/AA problem.
+- **End-to-end** (`e2e/`, Playwright): 5 flows on a desktop and a phone viewport, against the real API (in-memory) and the Vite dev server: sign up → add → finish, the command menu, the demo account, landing → sign-in, and an axe scan of the landing page, login and app that fails on any serious or critical WCAG A/AA problem.
 - **CI** (`.github/workflows/ci.yml`), on every push to main and every pull request: lint (Biome) + typecheck + unit tests + build, API tests on Postgres, end-to-end, and the docs check (`scripts/check_docs.sh`). When all pass, the `deploy` job publishes to Vercel (D8).

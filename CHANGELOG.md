@@ -4,6 +4,13 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Added
+- Landing page before sign-in, with an animated copy of the app, the Up next rule and the features. Login moved to `#signin`.
+- New logo and favicon: a check mark that turns into an arrow.
+- Small icon animations on hover and keyboard focus, off with "reduce motion".
+- Installable PWA: manifest, app icons and a service worker for the app shell.
+- End-to-end test for landing → sign-in; the axe check now covers the landing page.
+
 ### Changed
 - The live database moved from Render to Neon before the Render free plan ends. `render.yaml` no longer sets `DATABASE_URL`.
 

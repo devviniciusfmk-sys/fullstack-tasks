@@ -65,3 +65,17 @@ Format: context → decision → cost.
 - **Decision:** A free Neon Postgres 18 in the same region as the API (Oregon). I copied the data once with `pg_dump` / `pg_restore` in a GitHub Actions run, so the passwords stayed in GitHub secrets. Row counts matched (2 users, 8 tasks). `render.yaml` now marks `DATABASE_URL` as `sync: false`, so a Blueprint sync never points it back to the old database.
 - **Cost:** One more provider account. The Neon free plan pauses the database when idle, so the first request after a pause is a bit slower. The connection string lives only in the Render dashboard.
 - **Decided by:** Claude Code, approved by Vinicius
+
+## D10 · A landing page with motion, loaded only before sign-in (2026-12-16)
+
+- **Context:** The first screen was a login form with a static preview. It did not show what the app does, and the icons felt flat.
+- **Decision:** A landing page with a live HTML copy of the app (`HeroDemo`), scroll reveals and small icon gestures. Motion (the library) runs the landing animations and is lazy-loaded with the page; icon gestures are plain CSS classes. Everything respects `prefers-reduced-motion`. The new logo (a check that becomes an arrow) replaces the plain check.
+- **Cost:** About 40 kB gzipped more for visitors who are not signed in. One more thing to keep accessible (axe now scans the landing page too).
+- **Decided by:** Claude Code, asked for by Vinicius; design reviewed by a model of another company
+
+## D11 · Installable as a PWA (2026-12-16)
+
+- **Context:** Vinicius wants to use NextUp on his phone every day before anyone else does, without an app store.
+- **Decision:** `vite-plugin-pwa` with a generated service worker that precaches the app shell and updates itself. API responses are not cached, so tasks are never stale.
+- **Cost:** No offline editing yet. A new deploy shows up on the next visit, not instantly. The build pulls `workbox-build`, which has moderate `npm audit` warnings in its own dev dependencies (build time only, not shipped).
+- **Decided by:** Vinicius
