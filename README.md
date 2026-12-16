@@ -40,7 +40,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Database:** PostgreSQL 16. Without `DATABASE_URL` the API uses an in-memory store, so you can try it with no database.
 - **Quality:** Vitest + Testing Library, Supertest, Playwright end-to-end with an axe accessibility check, Biome for lint and format.
 - **CI:** GitHub Actions: lint, typecheck, unit tests, build, API tests on a real Postgres, end-to-end tests, docs check.
-- **Hosting:** web on Vercel, API and Postgres on Render (free plan).
+- **Hosting:** web on Vercel, API on Render, Postgres on Neon (all free plans).
 
 ## Architecture
 
@@ -160,7 +160,6 @@ How agents work in this repo: [AGENTS.md](AGENTS.md). Decisions: [docs/DECISIONS
 - [ ] Run the web app in Docker too, so `docker compose up` starts everything
 - [ ] Drag to reorder tasks inside a group
 - [ ] Row actions for subtasks on phones (today they are desktop only)
-- [ ] Move the database off the Render free plan before it expires (January 2027)
 
 ## License
 

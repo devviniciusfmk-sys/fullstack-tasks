@@ -4,6 +4,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Changed
+- The live database moved from Render to Neon before the Render free plan ends. `render.yaml` no longer sets `DATABASE_URL`.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

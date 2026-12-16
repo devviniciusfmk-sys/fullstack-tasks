@@ -9,14 +9,16 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # The database lives on Neon (see docs/DECISIONS.md, D9).
+      # The value is set in the Render dashboard, never in this file.
       - key: DATABASE_URL
-        fromDatabase:
-          name: fullstack-tasks-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
     healthCheckPath: /health
 
+# The old Render database (fullstack-tasks-db) is no longer used.
+# It stays listed until its free plan ends, so a Blueprint sync does not touch it.
 databases:
   - name: fullstack-tasks-db
     plan: free

@@ -74,7 +74,7 @@ flowchart TB
 
 ## Live demo
 
-Live: the frontend runs on Vercel and the API plus Postgres on Render, with `DATABASE_URL` and `JWT_SECRET` set on the host. The README's Live demo section holds the link. The Render free plan sleeps after inactivity, so the first request after a while can take up to a minute to wake up.
+Live: the frontend runs on Vercel, the API on Render and Postgres on Neon, with `DATABASE_URL` and `JWT_SECRET` set on the host. The README's Live demo section holds the link. The Render free plan sleeps after inactivity, so the first request after a while can take up to a minute to wake up.
 
 ## Testing
 
