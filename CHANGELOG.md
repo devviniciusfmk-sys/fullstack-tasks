@@ -10,6 +10,8 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - Small icon animations on hover and keyboard focus, off with "reduce motion".
 - Installable PWA: manifest, app icons and a service worker for the app shell.
 - End-to-end test for landing → sign-in; the axe check now covers the landing page.
+- `npm run screenshots` retakes every README screenshot from the running app.
+- A 20 second tour video made with Remotion (`video/`), shown as a GIF in the README.
 
 ### Changed
 - The live database moved from Render to Neon before the Render free plan ends. `render.yaml` no longer sets `DATABASE_URL`.

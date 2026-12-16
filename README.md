@@ -9,6 +9,10 @@ A small task manager that tells you what to do next, and why. React, Node and Po
 
 ![NextUp, Today view in light mode](docs/screenshots/today-light.png)
 
+A 20 second tour, made with Remotion from real screenshots ([source](video/)):
+
+![NextUp tour](docs/nextup-video.gif)
+
 ## The problem
 
 I kept opening my task list and not knowing where to start. A long list shows everything I could do, but not what I should do now. I also wanted a project in the stack that junior fullstack jobs ask for (React, Node, Postgres, tests, CI), built the way a real team would build it.
@@ -157,6 +161,7 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 - I asked for a landing page that a junior would not make, animated icons and a real logo. The logo is a check mark whose long stroke turns into an arrow: done, and on to the next one.
 - The hero is not a video or a screenshot. It is a small HTML copy of the app that plays the main loop, so it stays sharp and follows dark mode.
 - The animation library only loads on the landing page. Signed-in users never download it.
+- The tour video is React code too ([video/](video/), Remotion), built from the real screenshots, so it can be redone after any change.
 
 **What the agents got wrong (and the tests caught)**
 - The first color tokens failed WCAG AA contrast. The axe check in the end-to-end tests flagged it, and the muted text got darker.
