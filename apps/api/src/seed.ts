@@ -1,5 +1,5 @@
-import { createStore } from "./store.js";
 import { seedTasks } from "./seed-data.js";
+import { createStore } from "./store.js";
 import { createUserStore } from "./users.js";
 
 /**

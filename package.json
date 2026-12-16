@@ -1,1 +1,24 @@
-{"description":"A small task manager: React frontend, Node API, PostgreSQL.","name":"fullstack-tasks","private":true,"scripts":{"dev:api":"npm --workspace apps/api run dev","dev:web":"npm --workspace apps/web run dev","test":"npm --workspace apps/api run test && npm --workspace apps/web run test","typecheck":"npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck"},"version":"0.1.0","workspaces":["apps/*"],"devDependencies":{"@biomejs/biome":"^2.6.11"}}
+{
+  "description": "A small task manager: React frontend, Node API, PostgreSQL.",
+  "name": "fullstack-tasks",
+  "private": true,
+  "scripts": {
+    "dev:api": "npm --workspace apps/api run dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "test": "npm --workspace apps/api run test && npm --workspace apps/web run test",
+    "typecheck": "npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck"
+  },
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

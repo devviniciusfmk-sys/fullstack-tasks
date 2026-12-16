@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CompletedView } from "./CompletedView";
 import type { Task } from "../types";
+import { CompletedView } from "./CompletedView";
 
 function doneTask(overrides: Partial<Task> = {}): Task {
   return {
@@ -35,7 +35,11 @@ describe("CompletedView", () => {
         tasks={[
           doneTask(),
           doneTask({ id: 2, title: "Water the plants", completedAt: "2026-12-09T09:00:00.000Z" }),
-          doneTask({ id: 3, title: "Read chapter 4 of the TypeScript book", completedAt: "2026-12-10T09:00:00.000Z" }),
+          doneTask({
+            id: 3,
+            title: "Read chapter 4 of the TypeScript book",
+            completedAt: "2026-12-10T09:00:00.000Z",
+          }),
         ]}
         onToggleDone={vi.fn()}
         onDelete={vi.fn()}

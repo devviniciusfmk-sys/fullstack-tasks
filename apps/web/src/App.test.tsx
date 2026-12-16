@@ -140,9 +140,7 @@ describe("TaskList", () => {
     const { onDelete } = renderList();
     fireEvent.click(screen.getByRole("button", { name: "Delete Learn React" }));
     expect(onDelete).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("button", { name: "Confirm delete Learn React" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm delete Learn React" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Confirm delete Learn React" }));
     expect(onDelete).toHaveBeenCalledWith(tasks[0]);
   });

@@ -33,7 +33,9 @@ describe("demo account", () => {
     for (const task of tasks.body as { dueDate: string | null; parentId: number | null }[]) {
       if (task.parentId === null) expect(task.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
-    const subtasks = (tasks.body as { parentId: number | null }[]).filter((t) => t.parentId !== null);
+    const subtasks = (tasks.body as { parentId: number | null }[]).filter(
+      (t) => t.parentId !== null,
+    );
     expect(subtasks).toHaveLength(2);
   });
 

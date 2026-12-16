@@ -8,7 +8,7 @@ import type {
   TaskStatus,
 } from "./types";
 
-const API_URL = import.meta.env.VITE_API_URL as string | undefined ?? "http://localhost:3001";
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3001";
 
 const TOKEN_KEY = "fullstack-tasks-token";
 const EMAIL_KEY = "fullstack-tasks-email";
@@ -67,7 +67,12 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function postAuth(path: string, email: string, password: string, displayName?: string): Promise<AuthResponse> {
+async function postAuth(
+  path: string,
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<AuthResponse> {
   const res = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -76,7 +81,11 @@ async function postAuth(path: string, email: string, password: string, displayNa
   return handle<AuthResponse>(res);
 }
 
-export function register(email: string, password: string, displayName?: string): Promise<AuthResponse> {
+export function register(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<AuthResponse> {
   return postAuth("/api/auth/register", email, password, displayName);
 }
 

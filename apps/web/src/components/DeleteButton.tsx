@@ -52,12 +52,7 @@ export function DeleteButton({ label, onDelete }: DeleteButtonProps) {
     );
   }
   return (
-    <button
-      type="button"
-      className="btn btn-danger"
-      onClick={ask}
-      aria-label={`Delete ${label}`}
-    >
+    <button type="button" className="btn btn-danger" onClick={ask} aria-label={`Delete ${label}`}>
       <Trash2 size={15} />
       Delete
     </button>

@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { MIGRATIONS, applyMigrations } from "./migration.js";
+import { applyMigrations, MIGRATIONS } from "./migration.js";
 
 async function main(): Promise<void> {
   const url = process.env.DATABASE_URL;

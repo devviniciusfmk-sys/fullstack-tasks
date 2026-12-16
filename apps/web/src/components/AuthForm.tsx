@@ -1,5 +1,5 @@
 import { LogIn, Play, UserPlus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { login, register } from "../api";
 
 interface AuthFormProps {
@@ -107,7 +107,12 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
       </p>
       <div className="auth-demo">
         <p className="auth-note">Just looking around?</p>
-        <button type="button" className="btn btn-secondary btn-block" onClick={onDemo} disabled={busy}>
+        <button
+          type="button"
+          className="btn btn-secondary btn-block"
+          onClick={onDemo}
+          disabled={busy}
+        >
           <Play size={16} />
           Try the demo — no account needed
         </button>

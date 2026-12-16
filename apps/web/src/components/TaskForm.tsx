@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import type { RepeatRule, TaskPriority } from "../types";
 import { DueDateChips } from "./DueDateChips";
 

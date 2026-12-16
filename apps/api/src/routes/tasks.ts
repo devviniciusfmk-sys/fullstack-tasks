@@ -1,18 +1,18 @@
-import { Router, type Request, type Response } from "express";
+import { type Request, type Response, Router } from "express";
 import type { AuthedRequest } from "../auth.js";
+import { isValidTimeZone } from "../productivity.js";
+import { advanceDueDate } from "../repeat.js";
+import { seedTasks } from "../seed-data.js";
 import type { TaskStore } from "../store.js";
 import {
   DESCRIPTION_MAX_LENGTH,
-  TITLE_MAX_LENGTH,
   isDueDate,
   isPriority,
   isRepeatRule,
   isStatus,
   type TaskInput,
+  TITLE_MAX_LENGTH,
 } from "../types.js";
-import { advanceDueDate } from "../repeat.js";
-import { isValidTimeZone } from "../productivity.js";
-import { seedTasks } from "../seed-data.js";
 
 function parseParentId(value: unknown): { parentId?: number | null; error?: string } {
   if (value === undefined) return {};
@@ -33,14 +33,19 @@ function checkLengths(
   if (title !== undefined && title.length > TITLE_MAX_LENGTH) {
     return `title must be ${TITLE_MAX_LENGTH} characters or fewer.`;
   }
-  if (description !== undefined && description !== null && description.length > DESCRIPTION_MAX_LENGTH) {
+  if (
+    description !== undefined &&
+    description !== null &&
+    description.length > DESCRIPTION_MAX_LENGTH
+  ) {
     return `description must be ${DESCRIPTION_MAX_LENGTH} characters or fewer.`;
   }
   return null;
 }
 
 function parseInput(body: unknown): { input?: TaskInput; error?: string } {
-  if (typeof body !== "object" || body === null) return { error: "Request body must be a JSON object." };
+  if (typeof body !== "object" || body === null)
+    return { error: "Request body must be a JSON object." };
   const b = body as Record<string, unknown>;
   if (typeof b.title !== "string" || b.title.trim() === "") {
     return { error: "title is required." };
@@ -78,11 +83,13 @@ function parseInput(body: unknown): { input?: TaskInput; error?: string } {
 }
 
 function parsePatch(body: unknown): { input?: Partial<TaskInput>; error?: string } {
-  if (typeof body !== "object" || body === null) return { error: "Request body must be a JSON object." };
+  if (typeof body !== "object" || body === null)
+    return { error: "Request body must be a JSON object." };
   const b = body as Record<string, unknown>;
   const input: Partial<TaskInput> = {};
   if (b.title !== undefined) {
-    if (typeof b.title !== "string" || b.title.trim() === "") return { error: "title must not be empty." };
+    if (typeof b.title !== "string" || b.title.trim() === "")
+      return { error: "title must not be empty." };
     input.title = b.title.trim();
   }
   if (b.description !== undefined) {

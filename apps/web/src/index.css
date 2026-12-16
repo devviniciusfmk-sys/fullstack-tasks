@@ -281,7 +281,9 @@ select {
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .field input::placeholder,
@@ -418,7 +420,11 @@ select {
   border: 1px solid transparent;
   cursor: pointer;
   font-weight: 600;
-  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    color 0.15s ease;
 }
 
 .btn:focus-visible {
@@ -435,7 +441,9 @@ select {
 .btn-primary {
   background: var(--accent);
   color: #fff;
-  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.4), 0 4px 12px rgba(79, 70, 229, 0.25);
+  box-shadow:
+    0 1px 2px rgba(79, 70, 229, 0.4),
+    0 4px 12px rgba(79, 70, 229, 0.25);
 }
 
 .btn-primary:hover {
@@ -501,7 +509,10 @@ select {
   box-shadow: var(--shadow-sm);
   padding: var(--space-4) var(--space-5);
   margin-bottom: var(--space-3);
-  transition: box-shadow 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .task-card:hover {
@@ -545,7 +556,10 @@ label.task-title {
   border: 2px solid var(--muted);
   background: var(--surface);
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .task-checkbox:hover {
@@ -926,7 +940,9 @@ label.task-title {
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .date-view-btn:hover {
@@ -1833,5 +1849,7 @@ label.task-title {
 }
 
 [data-theme="dark"] .undo-toast {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 16px 40px rgba(0, 0, 0, 0.45);
 }

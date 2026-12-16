@@ -35,7 +35,7 @@ export function signToken(userId: number, email: string, secret: string): string
 export function requireAuth(secret: string) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const header = req.headers.authorization;
-    if (!header || !header.startsWith("Bearer ")) {
+    if (!header?.startsWith("Bearer ")) {
       res.status(401).json({ error: "Please log in." });
       return;
     }

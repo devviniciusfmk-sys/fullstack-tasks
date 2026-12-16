@@ -1,8 +1,8 @@
 import { Pool } from "pg";
 import { createApp } from "./app.js";
+import { getJwtSecret } from "./auth.js";
 import { applyMigrations } from "./migration.js";
 import { createStore } from "./store.js";
-import { getJwtSecret } from "./auth.js";
 
 const port = Number(process.env.PORT ?? 3001);
 

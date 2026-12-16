@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TrashView } from "./TrashView";
 import type { Task } from "../types";
+import { TrashView } from "./TrashView";
 
 function task(overrides: Partial<Task> = {}): Task {
   return {
@@ -43,7 +43,11 @@ describe("TrashView", () => {
       <TrashView
         tasks={[
           task(),
-          task({ id: 2, title: "Book the dentist appointment", deletedAt: "2026-12-10T12:00:00.000Z" }),
+          task({
+            id: 2,
+            title: "Book the dentist appointment",
+            deletedAt: "2026-12-10T12:00:00.000Z",
+          }),
         ]}
         onRestore={onRestore}
         onPurge={onPurge}
