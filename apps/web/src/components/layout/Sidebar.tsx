@@ -72,7 +72,7 @@ export function Sidebar(props: SidebarProps) {
         <item.icon className="i" aria-hidden="true" />
         {VIEW_TITLES[item.id]}
         {count > 0 ? (
-          <span className={`count num${item.id === "overdue" ? " alert" : ""}`}>{count}</span>
+          <span className={`count num${item.id === "overdue" ? " is-late" : ""}`}>{count}</span>
         ) : null}
       </button>
     );

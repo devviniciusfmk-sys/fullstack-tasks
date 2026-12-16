@@ -38,7 +38,7 @@ export function StatsBar({ stats }: StatsBarProps) {
           <b className="num">{stats.dueToday}</b>
           <small>due today</small>
         </div>
-        <div className={`stat${stats.overdue > 0 ? " alert" : ""}`}>
+        <div className={`stat${stats.overdue > 0 ? " is-late" : ""}`}>
           <b className="num">{stats.overdue}</b>
           <small>overdue</small>
         </div>

@@ -361,7 +361,7 @@ export function TaskList({
     <div className="groups">
       {groups.map((group) => (
         <section key={group.id} className="group" aria-labelledby={`group-${group.id}`}>
-          <h2 id={`group-${group.id}`} className={`group-head${group.tone ? " alert" : ""}`}>
+          <h2 id={`group-${group.id}`} className={`group-head${group.tone ? " is-late" : ""}`}>
             {group.title} <span className="num">{group.tasks.length}</span>
           </h2>
           <ul className="tasks">

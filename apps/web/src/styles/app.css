@@ -354,7 +354,7 @@ kbd {
   color: var(--muted);
 }
 
-.count.alert {
+.count.is-late {
   color: var(--danger);
 }
 
@@ -761,7 +761,7 @@ kbd {
   color: var(--faint);
 }
 
-.group-head.alert {
+.group-head.is-late {
   color: var(--danger);
 }
 
@@ -1168,7 +1168,7 @@ kbd {
   white-space: nowrap;
 }
 
-.stat.alert b {
+.stat.is-late b {
   color: var(--danger);
 }
 
