@@ -3,6 +3,7 @@
   "name": "fullstack-tasks",
   "private": true,
   "scripts": {
+    "dev": "concurrently -n api,web -c green,blue \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "npm --workspace apps/api run dev",
     "dev:web": "npm --workspace apps/web run dev",
     "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
@@ -10,7 +11,8 @@
     "format": "biome check --write",
     "test": "npm --workspace apps/api run test && npm --workspace apps/web run test",
     "typecheck": "npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "docs:check": "bash scripts/check_docs.sh"
   },
   "version": "0.1.0",
   "workspaces": [
@@ -19,7 +21,8 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.11",
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^10.1.0"
   },
   "engines": {
     "node": ">=22"
