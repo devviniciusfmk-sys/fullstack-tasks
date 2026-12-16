@@ -1,7 +1,7 @@
 import { Check, Play, Sparkles, Timer } from "lucide-react";
 import type { NextTask } from "../nextTask";
-import { PRIORITY_LABELS } from "../types";
 import type { Task } from "../types";
+import { PRIORITY_LABELS } from "../types";
 
 interface NextTaskCardProps {
   next: NextTask | null;
@@ -31,8 +31,12 @@ export function NextTaskCard({ next, onStart, onMarkDone, onFocus }: NextTaskCar
       <p className="next-task-title">{task.title}</p>
       <p className="next-task-reason">{reason}</p>
       <div className="next-task-meta">
-        <span className={`pill pill-${task.priority}`}>{PRIORITY_LABELS[task.priority]} priority</span>
-        {task.description ? <span className="next-task-description">{task.description}</span> : null}
+        <span className={`pill pill-${task.priority}`}>
+          {PRIORITY_LABELS[task.priority]} priority
+        </span>
+        {task.description ? (
+          <span className="next-task-description">{task.description}</span>
+        ) : null}
       </div>
       <div className="next-task-actions">
         {task.status !== "in_progress" ? (

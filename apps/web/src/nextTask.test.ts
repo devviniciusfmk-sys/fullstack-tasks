@@ -53,7 +53,12 @@ describe("pickNextTask", () => {
   it("an in progress task beats a todo task at the same priority", () => {
     const result = pickNextTask([
       task({ id: 1, priority: "high", status: "todo", createdAt: "2026-12-10T08:00:00.000Z" }),
-      task({ id: 2, priority: "high", status: "in_progress", createdAt: "2026-12-10T09:00:00.000Z" }),
+      task({
+        id: 2,
+        priority: "high",
+        status: "in_progress",
+        createdAt: "2026-12-10T09:00:00.000Z",
+      }),
     ]);
     expect(result?.task.id).toBe(2);
     expect(result?.reason).toBe("Already in progress, finish it first");

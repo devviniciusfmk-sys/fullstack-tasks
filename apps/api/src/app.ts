@@ -3,8 +3,8 @@ import express, { type Express } from "express";
 import { getJwtSecret, requireAuth } from "./auth.js";
 import { authRouter } from "./routes/auth.js";
 import { demoRouter } from "./routes/demo.js";
-import { createStore, type TaskStore } from "./store.js";
 import { tasksRouter } from "./routes/tasks.js";
+import { createStore, type TaskStore } from "./store.js";
 import { createUserStore, type UserStore } from "./users.js";
 
 export function createApp(

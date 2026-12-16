@@ -101,7 +101,8 @@ describe("fullstack-tasks API", () => {
     // From Bruno's side the task does not exist at all.
     expect((await request(app).get(`/api/tasks/${id}`).set(auth(tokenB))).status).toBe(404);
     expect(
-      (await request(app).patch(`/api/tasks/${id}`).set(auth(tokenB)).send({ status: "done" })).status,
+      (await request(app).patch(`/api/tasks/${id}`).set(auth(tokenB)).send({ status: "done" }))
+        .status,
     ).toBe(404);
     expect((await request(app).delete(`/api/tasks/${id}`).set(auth(tokenB))).status).toBe(404);
 
@@ -133,10 +134,7 @@ describe("fullstack-tasks API", () => {
     expect(longDescription.status).toBe(400);
     expect(longDescription.body.error).toBe("description must be 2000 characters or fewer.");
 
-    const patched = await request(app)
-      .post("/api/tasks")
-      .set(auth(token))
-      .send({ title: "Short" });
+    const patched = await request(app).post("/api/tasks").set(auth(token)).send({ title: "Short" });
     const tooLong = await request(app)
       .patch(`/api/tasks/${patched.body.id as number}`)
       .set(auth(token))
@@ -394,27 +392,17 @@ describe("fullstack-tasks API", () => {
 
   it("rejects a bad today or timezone on /api/tasks/stats", async () => {
     const { app, token } = await authedApp();
-    const badToday = await request(app)
-      .get("/api/tasks/stats?today=10-12-2026")
-      .set(auth(token));
+    const badToday = await request(app).get("/api/tasks/stats?today=10-12-2026").set(auth(token));
     expect(badToday.status).toBe(400);
-    const badTz = await request(app)
-      .get("/api/tasks/stats?tz=Not/AZone")
-      .set(auth(token));
+    const badTz = await request(app).get("/api/tasks/stats?tz=Not/AZone").set(auth(token));
     expect(badTz.status).toBe(400);
   });
 
   it("moves a deleted task to the trash, restores it, then deletes it forever", async () => {
     const { app, token } = await authedApp();
-    const parent = await request(app)
-      .post("/api/tasks")
-      .set(auth(token))
-      .send({ title: "Parent" });
+    const parent = await request(app).post("/api/tasks").set(auth(token)).send({ title: "Parent" });
     const parentId = parent.body.id as number;
-    await request(app)
-      .post("/api/tasks")
-      .set(auth(token))
-      .send({ title: "Child", parentId });
+    await request(app).post("/api/tasks").set(auth(token)).send({ title: "Child", parentId });
 
     const deleted = await request(app).delete(`/api/tasks/${parentId}`).set(auth(token));
     expect(deleted.status).toBe(204);
@@ -451,6 +439,8 @@ describe("fullstack-tasks API", () => {
     const created = await request(app).post("/api/tasks").set(auth(token)).send({ title: "Live" });
     const id = created.body.id as number;
     expect((await request(app).post(`/api/tasks/${id}/restore`).set(auth(token))).status).toBe(404);
-    expect((await request(app).delete(`/api/tasks/${id}/permanent`).set(auth(token))).status).toBe(404);
+    expect((await request(app).delete(`/api/tasks/${id}/permanent`).set(auth(token))).status).toBe(
+      404,
+    );
   });
 });

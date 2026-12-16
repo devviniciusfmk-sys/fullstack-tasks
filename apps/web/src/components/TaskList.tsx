@@ -10,7 +10,7 @@ import {
   Timer,
   X,
 } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { dueDateLabel, isDueToday, isOverdue } from "../dueDates";
 import type { RepeatRule, Task, TaskStatus } from "../types";
 import { PRIORITY_LABELS, REPEAT_LABELS, STATUS_LABELS } from "../types";
@@ -263,7 +263,9 @@ export function TaskList({
           <strong className={task.status === "done" ? "done" : undefined}>{task.title}</strong>
         </label>
         <div className="task-meta">
-          <span className={`pill pill-${task.priority}`}>{PRIORITY_LABELS[task.priority]} priority</span>
+          <span className={`pill pill-${task.priority}`}>
+            {PRIORITY_LABELS[task.priority]} priority
+          </span>
           {label ? (
             <span className={`due-label${overdue ? " due-overdue" : dueToday ? " due-today" : ""}`}>
               <Calendar size={12} />
@@ -277,7 +279,7 @@ export function TaskList({
             </span>
           ) : null}
           {focusCount > 0 ? (
-            <span className="focus-count" aria-label={`${focusCount} focus sessions completed for ${task.title}`}>
+            <span className="focus-count">
               <Timer size={12} />
               {focusCount} focus {focusCount === 1 ? "session" : "sessions"}
             </span>
@@ -345,7 +347,7 @@ export function TaskList({
               renderTaskRow(task, false)
             )}
             {subtasks.length > 0 ? (
-              <p className="subtask-progress" aria-label={`${doneCount} of ${subtasks.length} subtasks done`}>
+              <p className="subtask-progress">
                 <ListChecks size={14} />
                 {doneCount} of {subtasks.length} subtasks done
               </p>

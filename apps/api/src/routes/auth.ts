@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import { Router, type Request, type Response } from "express";
-import { requireAuth, signToken, type AuthedRequest } from "../auth.js";
+import { type Request, type Response, Router } from "express";
+import { type AuthedRequest, requireAuth, signToken } from "../auth.js";
 import { toPublicUser } from "../types.js";
 import type { UserStore } from "../users.js";
 
@@ -60,7 +60,9 @@ export function authRouter(userStore: UserStore, jwtSecret: string): Router {
     // bcrypt, 10 rounds. Only the hash is stored, never the password.
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await userStore.create(email, passwordHash, displayName ?? null);
-    res.status(201).json({ token: signToken(user.id, user.email, jwtSecret), user: toPublicUser(user) });
+    res
+      .status(201)
+      .json({ token: signToken(user.id, user.email, jwtSecret), user: toPublicUser(user) });
   });
 
   router.post("/login", async (req: Request, res: Response) => {

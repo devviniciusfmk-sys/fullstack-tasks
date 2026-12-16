@@ -11,9 +11,11 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  FOCUS_PRESETS,
   clampCustomMinutes,
   createFocusSession,
+  FOCUS_PRESETS,
+  type FocusPresetId,
+  type FocusSessionState,
   focusPhaseLabel,
   focusProgress,
   formatCountdown,
@@ -22,8 +24,6 @@ import {
   resolveDurations,
   saveFocusMuted,
   tickFocus,
-  type FocusPresetId,
-  type FocusSessionState,
 } from "../focusTimer";
 import type { Task } from "../types";
 
@@ -108,9 +108,7 @@ export function FocusTimer({
       playBeep(muted);
       const count = recordFocusSession(task.id);
       onSessionRecorded(task.id, count);
-      setAnnouncement(
-        `Focus session done — take a ${session.breakMinutes} minute break.`,
-      );
+      setAnnouncement(`Focus session done — take a ${session.breakMinutes} minute break.`);
     } else if (previous.phase === "break" && session.status === "done") {
       playBeep(muted);
       setAnnouncement("Break over — nice work.");
@@ -133,10 +131,7 @@ export function FocusTimer({
 
   function handlePresetChange(id: FocusPresetId): void {
     setPresetId(id);
-    const { focusMinutes, breakMinutes } = resolveDurations(
-      id,
-      customMinutes,
-    );
+    const { focusMinutes, breakMinutes } = resolveDurations(id, customMinutes);
     setSession(createFocusSession(task.id, task.title, focusMinutes, breakMinutes));
     setAnnouncement("");
   }
@@ -145,9 +140,7 @@ export function FocusTimer({
     const minutes = clampCustomMinutes(Number(value));
     setCustomMinutes(minutes);
     setPresetId("custom");
-    setSession(
-      createFocusSession(task.id, task.title, minutes, 5),
-    );
+    setSession(createFocusSession(task.id, task.title, minutes, 5));
     setAnnouncement("");
   }
 
@@ -189,7 +182,6 @@ export function FocusTimer({
     <section
       className={`focus-timer${expanded ? " focus-expanded" : ""}`}
       aria-label={`Focus timer for ${task.title}`}
-      role="region"
     >
       {/* Polite announcements for phase changes only — the countdown
           itself updates every second and is deliberately not a live
@@ -210,11 +202,21 @@ export function FocusTimer({
         </span>
         <p className="focus-task-title">{task.title}</p>
         {session.status === "running" ? (
-          <button type="button" className="btn btn-ghost btn-small" onClick={handlePause} aria-label="Pause focus timer">
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={handlePause}
+            aria-label="Pause focus timer"
+          >
             <Pause size={15} />
           </button>
         ) : (
-          <button type="button" className="btn btn-ghost btn-small" onClick={handleStart} aria-label="Start focus timer">
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={handleStart}
+            aria-label="Start focus timer"
+          >
             <Play size={15} />
           </button>
         )}
@@ -322,11 +324,7 @@ export function FocusTimer({
           </button>
         ) : null}
         {(isBreak || isDone) && task.status !== "done" ? (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => onMarkDone(task.id)}
-          >
+          <button type="button" className="btn btn-secondary" onClick={() => onMarkDone(task.id)}>
             <Check size={15} />
             Mark task done
           </button>

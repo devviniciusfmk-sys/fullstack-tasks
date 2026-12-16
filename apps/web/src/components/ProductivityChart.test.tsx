@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { axisTop, ProductivityChart } from "./ProductivityChart";
 import type { ProductivityStats } from "../types";
+import { axisTop, ProductivityChart } from "./ProductivityChart";
 
 function stats(overrides: Partial<ProductivityStats> = {}): ProductivityStats {
   return {
@@ -28,7 +28,11 @@ describe("ProductivityChart", () => {
   it("shows an empty state until the first task is completed", () => {
     render(
       <ProductivityChart
-        stats={stats({ days: Array.from({ length: 14 }, (_, i) => ({ date: `2026-11-${27 + i}`, completed: 0 })), streak: 0, totalCompleted: 0 })}
+        stats={stats({
+          days: Array.from({ length: 14 }, (_, i) => ({ date: `2026-11-${27 + i}`, completed: 0 })),
+          streak: 0,
+          totalCompleted: 0,
+        })}
       />,
     );
     expect(screen.getByText(/Complete a task to start your chart/)).toBeInTheDocument();

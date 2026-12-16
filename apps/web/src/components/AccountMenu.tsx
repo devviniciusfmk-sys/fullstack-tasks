@@ -1,5 +1,5 @@
 import { Check, LogOut, Pencil, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { displayNameFor, initialsFor } from "../avatar";
 
 interface AccountMenuProps {
@@ -45,7 +45,7 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
       document.removeEventListener("mousedown", onClickOutside);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [open ]);
+  }, [open]);
 
   function startEditing(): void {
     setName(displayName ?? "");
@@ -120,7 +120,11 @@ export function AccountMenu({ email, displayName, onSaveDisplayName, onLogout }:
               </div>
             </form>
           ) : (
-            <button type="button" className="btn btn-ghost account-menu-item" onClick={startEditing}>
+            <button
+              type="button"
+              className="btn btn-ghost account-menu-item"
+              onClick={startEditing}
+            >
               <Pencil size={15} />
               Change display name
             </button>

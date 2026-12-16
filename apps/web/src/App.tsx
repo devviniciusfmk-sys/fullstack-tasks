@@ -6,12 +6,12 @@ import {
   ClockAlert,
   Eraser,
   LayoutList,
+  type LucideIcon,
   Moon,
   Search,
   Sun,
   Trash2,
   Undo2,
-  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -19,17 +19,17 @@ import {
   createTask,
   deleteTask,
   enterDemo,
-  fetchTasks,
   fetchTaskStats,
+  fetchTasks,
   fetchTrash,
   purgeTask,
   readAuth,
   restoreTask,
+  type SavedAuth,
   saveAuth,
   seedExampleTasks,
   updateDisplayName,
   updateTask,
-  type SavedAuth,
 } from "./api";
 import { AccountMenu } from "./components/AccountMenu";
 import { AuthForm } from "./components/AuthForm";
@@ -39,12 +39,12 @@ import { NextTaskCard } from "./components/NextTaskCard";
 import { ProductivityChart } from "./components/ProductivityChart";
 import { StatsBar } from "./components/StatsBar";
 import { TaskForm } from "./components/TaskForm";
-import { TaskList, type TaskEditInput } from "./components/TaskList";
+import { type TaskEditInput, TaskList } from "./components/TaskList";
 import { TrashView } from "./components/TrashView";
-import { filterByDateView, todayString, type DateView } from "./dueDates";
+import { type DateView, filterByDateView, todayString } from "./dueDates";
 import { readFocusCounts } from "./focusTimer";
 import { pickNextTask } from "./nextTask";
-import { sortTasks, type SortOrder } from "./sortTasks";
+import { type SortOrder, sortTasks } from "./sortTasks";
 import { computeStats } from "./stats";
 import { useTheme } from "./theme";
 import type { ProductivityStats, RepeatRule, Task, TaskPriority, TaskStatus } from "./types";
@@ -84,9 +84,7 @@ export function App() {
   const [demoBusy, setDemoBusy] = useState(false);
   const [focusTask, setFocusTask] = useState<Task | null>(null);
   const [focusExpanded, setFocusExpanded] = useState(false);
-  const [focusCounts, setFocusCounts] = useState<Record<number, number>>(() =>
-    readFocusCounts(),
-  );
+  const [focusCounts, setFocusCounts] = useState<Record<number, number>>(() => readFocusCounts());
   const [productivity, setProductivity] = useState<ProductivityStats | null>(null);
   // Undo for deletes: the ids of the deleted roots are kept for 5 seconds
   // so the toast can bring them back from the trash. "Clear completed"
@@ -160,6 +158,7 @@ export function App() {
   const openCount = tasks.length - doneCount;
 
   // A new focus task starts collapsed (slim bar on phones).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on purpose when the task changes
   useEffect(() => {
     setFocusExpanded(false);
   }, [focusTask?.id]);
@@ -167,11 +166,7 @@ export function App() {
   // Browser tab title: "(3) NextUp" so the open-task count is
   // visible even when the tab is in the background. The focus timer
   // temporarily replaces it with the countdown while it runs.
-  const baseTitle = auth
-    ? openCount > 0
-      ? `(${openCount}) ${APP_NAME}`
-      : APP_NAME
-    : APP_NAME;
+  const baseTitle = auth ? (openCount > 0 ? `(${openCount}) ${APP_NAME}` : APP_NAME) : APP_NAME;
   useEffect(() => {
     document.title = baseTitle;
   }, [baseTitle]);
@@ -352,14 +347,10 @@ export function App() {
     const doneParents = tasks.filter((t) => t.status === "done" && t.parentId === null);
     const doneParentIds = new Set(doneParents.map((t) => t.id));
     const deletedCount = tasks.filter(
-      (t) =>
-        t.status === "done" ||
-        (t.parentId !== null && doneParentIds.has(t.parentId)),
+      (t) => t.status === "done" || (t.parentId !== null && doneParentIds.has(t.parentId)),
     ).length;
     const toDelete = tasks.filter(
-      (t) =>
-        t.status === "done" &&
-        (t.parentId === null || !doneParentIds.has(t.parentId)),
+      (t) => t.status === "done" && (t.parentId === null || !doneParentIds.has(t.parentId)),
     );
     try {
       await Promise.all(toDelete.map((t) => deleteTask(t.id)));
@@ -514,7 +505,11 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className={focusTask ? `app app-focus-open${focusExpanded ? " app-focus-expanded" : ""}` : "app"}>
+      <main
+        className={
+          focusTask ? `app app-focus-open${focusExpanded ? " app-focus-expanded" : ""}` : "app"
+        }
+      >
         {!auth ? (
           <div className="auth-layout">
             <div className="auth-hero">
@@ -589,119 +584,119 @@ export function App() {
             ) : (
               <section className="card">
                 <h2>Tasks</h2>
-              {tasks.length > 0 ? (
-                <>
-              <div
-                className="date-views"
-                role="group"
-                aria-label="Filter tasks by date"
-              >
-                {dateViews.map((view) => (
-                  <button
-                    key={view.id}
-                    type="button"
-                    className={`date-view-btn${dateView === view.id ? " active" : ""}`}
-                    aria-pressed={dateView === view.id}
-                    onClick={() => setDateView(view.id)}
-                  >
-                    <view.icon size={14} />
-                    {view.label}
-                  </button>
-                ))}
-              </div>
-              <div className="filters">
-                <div className="field">
-                  <label htmlFor="search">
-                    <Search size={14} />
-                    Search
-                  </label>
-                  <input
-                    id="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search tasks ( / )"
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor="status-filter">Status</label>
-                  <select
-                    id="status-filter"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as TaskStatus | "")}
-                  >
-                    <option value="">All</option>
-                    <option value="todo">To do</option>
-                    <option value="in_progress">In progress</option>
-                    <option value="done">Done</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="priority-filter">Priority</label>
-                  <select
-                    id="priority-filter"
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | "")}
-                  >
-                    <option value="">All</option>
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="sort-order">
-                    <ArrowUpDown size={14} />
-                    Sort by
-                  </label>
-                  <select
-                    id="sort-order"
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-                  >
-                    <option value="priority">Priority</option>
-                    <option value="dueDate">Due date</option>
-                    <option value="newest">Newest first</option>
-                  </select>
-                </div>
-              </div>
-                </>
-              ) : null}
-
-              <div className="list-actions">
-                {doneCount > 0 ? (
-                  <button type="button" className="btn btn-secondary" onClick={handleClearCompleted}>
-                    <Eraser size={15} />
-                    {confirmingClear ? "Click again to clear" : `Clear completed (${doneCount})`}
-                  </button>
+                {tasks.length > 0 ? (
+                  <>
+                    <div className="date-views" role="group" aria-label="Filter tasks by date">
+                      {dateViews.map((view) => (
+                        <button
+                          key={view.id}
+                          type="button"
+                          className={`date-view-btn${dateView === view.id ? " active" : ""}`}
+                          aria-pressed={dateView === view.id}
+                          onClick={() => setDateView(view.id)}
+                        >
+                          <view.icon size={14} />
+                          {view.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="filters">
+                      <div className="field">
+                        <label htmlFor="search">
+                          <Search size={14} />
+                          Search
+                        </label>
+                        <input
+                          id="search"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder="Search tasks ( / )"
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="status-filter">Status</label>
+                        <select
+                          id="status-filter"
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value as TaskStatus | "")}
+                        >
+                          <option value="">All</option>
+                          <option value="todo">To do</option>
+                          <option value="in_progress">In progress</option>
+                          <option value="done">Done</option>
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="priority-filter">Priority</label>
+                        <select
+                          id="priority-filter"
+                          value={priorityFilter}
+                          onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | "")}
+                        >
+                          <option value="">All</option>
+                          <option value="low">Low</option>
+                          <option value="medium">Medium</option>
+                          <option value="high">High</option>
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="sort-order">
+                          <ArrowUpDown size={14} />
+                          Sort by
+                        </label>
+                        <select
+                          id="sort-order"
+                          value={sortOrder}
+                          onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+                        >
+                          <option value="priority">Priority</option>
+                          <option value="dueDate">Due date</option>
+                          <option value="newest">Newest first</option>
+                        </select>
+                      </div>
+                    </div>
+                  </>
                 ) : null}
-                <button type="button" className="btn btn-ghost" onClick={handleShowTrash}>
-                  <Trash2 size={15} />
-                  Trash
-                </button>
-              </div>
 
-              {error ? (
-                <p role="alert" className="error">
-                  {error}
-                </p>
-              ) : null}
-              {loading ? (
-                <p>Loading tasks…</p>
-              ) : (
-                <TaskList
-                  tasks={visibleTasks}
-                  hasTasks={tasks.length > 0}
-                  onToggleDone={handleToggleDone}
-                  onStatusChange={handleStatusChange}
-                  onDelete={handleDelete}
-                  onEdit={handleEdit}
-                  onAddSubtask={handleAddSubtask}
-                  onLoadExamples={handleLoadExamples}
-                  onClearFilters={handleClearFilters}
-                  onFocus={handleStartFocus}
-                  focusCounts={focusCounts}
-                />
-              )}
+                <div className="list-actions">
+                  {doneCount > 0 ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={handleClearCompleted}
+                    >
+                      <Eraser size={15} />
+                      {confirmingClear ? "Click again to clear" : `Clear completed (${doneCount})`}
+                    </button>
+                  ) : null}
+                  <button type="button" className="btn btn-ghost" onClick={handleShowTrash}>
+                    <Trash2 size={15} />
+                    Trash
+                  </button>
+                </div>
+
+                {error ? (
+                  <p role="alert" className="error">
+                    {error}
+                  </p>
+                ) : null}
+                {loading ? (
+                  <p>Loading tasks…</p>
+                ) : (
+                  <TaskList
+                    tasks={visibleTasks}
+                    hasTasks={tasks.length > 0}
+                    onToggleDone={handleToggleDone}
+                    onStatusChange={handleStatusChange}
+                    onDelete={handleDelete}
+                    onEdit={handleEdit}
+                    onAddSubtask={handleAddSubtask}
+                    onLoadExamples={handleLoadExamples}
+                    onClearFilters={handleClearFilters}
+                    onFocus={handleStartFocus}
+                    focusCounts={focusCounts}
+                  />
+                )}
               </section>
             )}
 
@@ -718,7 +713,13 @@ export function App() {
           </>
         )}
       </main>
-      <footer className={focusTask ? `app-footer app-footer-focus-open${focusExpanded ? " app-footer-focus-expanded" : ""}` : "app-footer"}>
+      <footer
+        className={
+          focusTask
+            ? `app-footer app-footer-focus-open${focusExpanded ? " app-footer-focus-expanded" : ""}`
+            : "app-footer"
+        }
+      >
         <p>{APP_NAME} — React, Node &amp; PostgreSQL. Your tasks are private to your account.</p>
         {auth ? (
           <p className="shortcuts-hint">

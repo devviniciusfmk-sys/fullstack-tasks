@@ -17,9 +17,7 @@ const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
 export function sortTasks(tasks: Task[], order: SortOrder): Task[] {
   const sorted = [...tasks];
   if (order === "newest") {
-    return sorted.sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+    return sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
   if (order === "dueDate") {
     return sorted.sort((a, b) => {

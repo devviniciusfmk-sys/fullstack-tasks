@@ -1,15 +1,15 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   clampCustomMinutes,
   createFocusSession,
-  focusProgress,
+  type FocusSessionState,
   focusPhaseLabel,
+  focusProgress,
   formatCountdown,
   readFocusCounts,
   recordFocusSession,
   resolveDurations,
   tickFocus,
-  type FocusSessionState,
 } from "./focusTimer";
 
 function runningSession(overrides: Partial<FocusSessionState> = {}): FocusSessionState {

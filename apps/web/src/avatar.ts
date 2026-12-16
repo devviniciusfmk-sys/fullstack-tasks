@@ -15,9 +15,7 @@ export function displayNameFor(displayName: string | null, email: string): strin
  */
 export function initialsFor(displayName: string | null, email: string): string {
   const name = displayNameFor(displayName, email);
-  const words = name
-    .split(/[\s._-]+/)
-    .filter((w) => w.length > 0);
+  const words = name.split(/[\s._-]+/).filter((w) => w.length > 0);
   if (words.length === 0) return "?";
   if (words.length === 1) return words[0][0].toUpperCase();
   return (words[0][0] + words[1][0]).toUpperCase();

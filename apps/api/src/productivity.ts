@@ -78,10 +78,6 @@ export function computeStreak(completedDates: string[], today: string): number {
 }
 
 /** Fills a per-day count map into a full last-n-days series (zeros included). */
-export function buildDaySeries(
-  counts: Map<string, number>,
-  n: number,
-  today: string,
-): DayCount[] {
+export function buildDaySeries(counts: Map<string, number>, n: number, today: string): DayCount[] {
   return lastNDays(n, today).map((date) => ({ date, completed: counts.get(date) ?? 0 }));
 }

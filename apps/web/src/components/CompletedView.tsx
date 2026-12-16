@@ -45,7 +45,10 @@ export function CompletedView({ tasks, onToggleDone, onDelete }: CompletedViewPr
   return (
     <div className="completed-view">
       {keys.map((key) => (
-        <section key={key} aria-label={`Completed ${key === "earlier" ? "earlier" : groupHeading(key, today)}`}>
+        <section
+          key={key}
+          aria-label={`Completed ${key === "earlier" ? "earlier" : groupHeading(key, today)}`}
+        >
           <h3 className="completed-group-heading">
             {key === "earlier" ? "Earlier" : groupHeading(key, today)}
           </h3>
@@ -56,7 +59,9 @@ export function CompletedView({ tasks, onToggleDone, onDelete }: CompletedViewPr
                   <strong className="done">{task.title}</strong>
                 </div>
                 <div className="task-meta">
-                  <span className={`pill pill-${task.priority}`}>{PRIORITY_LABELS[task.priority]} priority</span>
+                  <span className={`pill pill-${task.priority}`}>
+                    {PRIORITY_LABELS[task.priority]} priority
+                  </span>
                   <div className="task-actions">
                     <button
                       type="button"

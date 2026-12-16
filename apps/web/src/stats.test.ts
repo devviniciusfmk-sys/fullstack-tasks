@@ -61,7 +61,12 @@ describe("sortTasks", () => {
       [
         task({ id: 1, priority: "low", createdAt: "2026-12-10T08:00:00.000Z" }),
         task({ id: 2, priority: "high", createdAt: "2026-12-10T09:00:00.000Z" }),
-        task({ id: 3, priority: "high", status: "in_progress", createdAt: "2026-12-10T10:00:00.000Z" }),
+        task({
+          id: 3,
+          priority: "high",
+          status: "in_progress",
+          createdAt: "2026-12-10T10:00:00.000Z",
+        }),
       ],
       "priority",
     );

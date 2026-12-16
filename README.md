@@ -1,6 +1,6 @@
 # NextUp
 
-[![CI](https://github.com/vinnyfmk36/fullstack-tasks/actions/workflows/ci.yml/badge.svg)](https://github.com/vinnyfmk36/fullstack-tasks/actions/workflows/ci.yml)
+[![CI](https://github.com/devviniciusfmk-sys/fullstack-tasks/actions/workflows/ci.yml/badge.svg)](https://github.com/devviniciusfmk-sys/fullstack-tasks/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node](https://img.shields.io/badge/node-22-brightgreen.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue.svg)](https://www.typescriptlang.org/)
@@ -35,7 +35,7 @@ I kept opening my task list and not knowing where to start, so I added a small c
 ## Quick start
 
 ```bash
-git clone https://github.com/vinnyfmk36/fullstack-tasks.git
+git clone https://github.com/devviniciusfmk-sys/fullstack-tasks.git
 cd fullstack-tasks
 npm install
 npm run dev:api

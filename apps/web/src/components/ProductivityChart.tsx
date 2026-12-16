@@ -51,7 +51,7 @@ export function ProductivityChart({ stats }: ProductivityChartProps) {
       <div className="productivity-header">
         <h2>Last 14 days</h2>
         {stats.streak > 0 ? (
-          <span className="streak-badge" aria-label={`${stats.streak}-day streak`}>
+          <span className="streak-badge">
             <Flame size={12} />
             {stats.streak}-day streak
           </span>

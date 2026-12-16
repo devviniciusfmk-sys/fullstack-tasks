@@ -22,7 +22,11 @@ export class MemoryUserStore implements UserStore {
     return this.users.find((u) => u.id === id) ?? null;
   }
 
-  async create(email: string, passwordHash: string, displayName: string | null = null): Promise<User> {
+  async create(
+    email: string,
+    passwordHash: string,
+    displayName: string | null = null,
+  ): Promise<User> {
     const user: User = {
       id: this.nextId++,
       email,
@@ -62,7 +66,11 @@ export class PgUserStore implements UserStore {
     return rows.length ? rowToUser(rows[0]) : null;
   }
 
-  async create(email: string, passwordHash: string, displayName: string | null = null): Promise<User> {
+  async create(
+    email: string,
+    passwordHash: string,
+    displayName: string | null = null,
+  ): Promise<User> {
     const { rows } = await this.pool.query(
       `INSERT INTO users (email, password_hash, display_name)
        VALUES ($1, $2, $3)

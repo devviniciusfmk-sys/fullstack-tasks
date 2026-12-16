@@ -34,16 +34,23 @@ export function TrashView({ tasks, onRestore, onPurge, onEmptyTrash, onBack }: T
         ) : null}
       </div>
       {tasks.length === 0 ? (
-        <p className="empty-state"> Trash is empty. Deleted tasks show up here until you restore or delete them forever.</p>
+        <p className="empty-state">
+          {" "}
+          Trash is empty. Deleted tasks show up here until you restore or delete them forever.
+        </p>
       ) : (
         <ul className="task-list">
           {tasks.map((task) => (
             <li key={task.id} className={`task-card priority-${task.priority}`}>
               <strong className={task.status === "done" ? "done" : undefined}>{task.title}</strong>
               <div className="task-meta">
-                <span className={`pill pill-${task.priority}`}>{PRIORITY_LABELS[task.priority]} priority</span>
+                <span className={`pill pill-${task.priority}`}>
+                  {PRIORITY_LABELS[task.priority]} priority
+                </span>
                 {task.deletedAt ? (
-                  <span className="due-label">Deleted {formatDueDate(task.deletedAt.slice(0, 10))}</span>
+                  <span className="due-label">
+                    Deleted {formatDueDate(task.deletedAt.slice(0, 10))}
+                  </span>
                 ) : null}
                 <button
                   type="button"

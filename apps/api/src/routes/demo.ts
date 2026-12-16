@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { Router, type Request, type Response } from "express";
+import { type Request, type Response, Router } from "express";
 import { signToken } from "../auth.js";
 import { DEMO_EMAIL, demoTasks } from "../seed-data.js";
 import type { TaskStore } from "../store.js";

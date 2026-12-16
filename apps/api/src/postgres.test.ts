@@ -1,0 +1,108 @@
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "./app.js";
+import { applyMigrations } from "./migration.js";
+import { PgTaskStore } from "./store.js";
+import { PgUserStore } from "./users.js";
+
+// The other API tests use the in-memory stores. This file runs the same
+// main flow against a real Postgres, so the SQL is tested too. It only runs
+// when TEST_DATABASE_URL is set (CI starts a Postgres service for it).
+const url = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!url)("API on Postgres", () => {
+  let pool: Pool;
+  let app: ReturnType<typeof createApp>;
+
+  beforeAll(async () => {
+    pool = new Pool({ connectionString: url });
+    await applyMigrations(pool);
+    // Running the migrations twice must be safe (the API runs them on every start).
+    await applyMigrations(pool);
+    app = createApp(new PgTaskStore(pool), new PgUserStore(pool), "test-secret");
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  async function newUser(): Promise<string> {
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ email: `${randomUUID()}@example.com`, password: "password123" });
+    expect(res.status).toBe(201);
+    return res.body.token as string;
+  }
+
+  const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+  it("creates, completes, trashes and restores a task with its subtask", async () => {
+    const token = await newUser();
+
+    const parent = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Ship the redesign", priority: "high", dueDate: "2026-12-20" });
+    expect(parent.status).toBe(201);
+    expect(parent.body.dueDate).toBe("2026-12-20");
+
+    const child = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Take screenshots", parentId: parent.body.id });
+    expect(child.status).toBe(201);
+
+    const done = await request(app)
+      .patch(`/api/tasks/${parent.body.id}`)
+      .set(bearer(token))
+      .send({ status: "done" });
+    expect(done.status).toBe(200);
+    expect(done.body.completedAt).not.toBeNull();
+
+    const deleted = await request(app).delete(`/api/tasks/${parent.body.id}`).set(bearer(token));
+    expect(deleted.status).toBe(204);
+
+    const afterDelete = await request(app).get("/api/tasks").set(bearer(token));
+    expect(afterDelete.body).toHaveLength(0);
+
+    const trash = await request(app).get("/api/tasks/trash").set(bearer(token));
+    expect(trash.body.map((t: { title: string }) => t.title)).toContain("Ship the redesign");
+
+    const restored = await request(app)
+      .post(`/api/tasks/${parent.body.id}/restore`)
+      .set(bearer(token));
+    expect(restored.status).toBe(200);
+
+    const afterRestore = await request(app).get("/api/tasks").set(bearer(token));
+    expect(afterRestore.body).toHaveLength(2);
+  });
+
+  it("filters by status and search in SQL", async () => {
+    const token = await newUser();
+    for (const title of ["Write tests", "Write docs", "Deploy"]) {
+      await request(app).post("/api/tasks").set(bearer(token)).send({ title });
+    }
+    const res = await request(app).get("/api/tasks?q=write&status=todo").set(bearer(token));
+    expect(res.status).toBe(200);
+    expect(res.body.map((t: { title: string }) => t.title).sort()).toEqual([
+      "Write docs",
+      "Write tests",
+    ]);
+  });
+
+  it("never shows one user's tasks to another", async () => {
+    const owner = await newUser();
+    const stranger = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(owner))
+      .send({ title: "Private task" });
+
+    const list = await request(app).get("/api/tasks").set(bearer(stranger));
+    expect(list.body).toHaveLength(0);
+    const read = await request(app).get(`/api/tasks/${created.body.id}`).set(bearer(stranger));
+    expect(read.status).toBe(404);
+  });
+});

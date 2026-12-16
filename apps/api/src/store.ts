@@ -163,11 +163,16 @@ export class MemoryTaskStore implements TaskStore {
     }
   }
 
-  async stats(userId: number, days: number, options: StatsOptions = {}): Promise<ProductivityStats> {
+  async stats(
+    userId: number,
+    days: number,
+    options: StatsOptions = {},
+  ): Promise<ProductivityStats> {
     const mine = this.tasks.filter(
       (t) => t.userId === userId && t.completedAt !== null && t.deletedAt === null,
     );
-    const timeZone = options.timeZone && isValidTimeZone(options.timeZone) ? options.timeZone : undefined;
+    const timeZone =
+      options.timeZone && isValidTimeZone(options.timeZone) ? options.timeZone : undefined;
     const counts = new Map<string, number>();
     for (const t of mine) {
       // Bucket by the completion's local date in the client's timezone,
@@ -196,8 +201,7 @@ function rowToTask(row: Record<string, unknown>): Task {
   const due = row.due_date as Date | string | null;
   const dueDate = due instanceof Date ? due.toISOString().slice(0, 10) : (due ?? null);
   const completed = row.completed_at as Date | string | null;
-  const completedAt =
-    completed instanceof Date ? completed.toISOString() : (completed ?? null);
+  const completedAt = completed instanceof Date ? completed.toISOString() : (completed ?? null);
   const deleted = row.deleted_at as Date | string | null;
   const deletedAt = deleted instanceof Date ? deleted.toISOString() : (deleted ?? null);
   return {
@@ -358,7 +362,11 @@ export class PgTaskStore implements TaskStore {
     }
   }
 
-  async stats(userId: number, days: number, options: StatsOptions = {}): Promise<ProductivityStats> {
+  async stats(
+    userId: number,
+    days: number,
+    options: StatsOptions = {},
+  ): Promise<ProductivityStats> {
     const timeZone =
       options.timeZone && isValidTimeZone(options.timeZone) ? options.timeZone : "UTC";
     const today = options.today ?? new Date().toISOString().slice(0, 10);

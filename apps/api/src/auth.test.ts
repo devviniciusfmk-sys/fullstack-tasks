@@ -25,7 +25,9 @@ describe("auth", () => {
 
   it("rejects a duplicate email", async () => {
     const app = freshApp();
-    await request(app).post("/api/auth/register").send({ email: "ana@example.com", password: "password123" });
+    await request(app)
+      .post("/api/auth/register")
+      .send({ email: "ana@example.com", password: "password123" });
     const res = await request(app)
       .post("/api/auth/register")
       .send({ email: "ana@example.com", password: "password123" });
@@ -46,7 +48,9 @@ describe("auth", () => {
 
   it("logs in with the right password and rejects the wrong one", async () => {
     const app = freshApp();
-    await request(app).post("/api/auth/register").send({ email: "ana@example.com", password: "password123" });
+    await request(app)
+      .post("/api/auth/register")
+      .send({ email: "ana@example.com", password: "password123" });
 
     const ok = await request(app)
       .post("/api/auth/login")
@@ -127,6 +131,8 @@ describe("auth", () => {
   it("rejects profile reads and updates without a token", async () => {
     const app = freshApp();
     expect((await request(app).get("/api/auth/me")).status).toBe(401);
-    expect((await request(app).patch("/api/auth/me").send({ displayName: "Ana" })).status).toBe(401);
+    expect((await request(app).patch("/api/auth/me").send({ displayName: "Ana" })).status).toBe(
+      401,
+    );
   });
 });
