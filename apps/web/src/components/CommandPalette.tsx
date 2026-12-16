@@ -1,5 +1,5 @@
 import { CornerDownLeft, type LucideIcon, Plus, Search } from "lucide-react";
-import { type KeyboardEvent, useEffect, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Task } from "../types";
 
 export interface PaletteCommand {
@@ -48,11 +48,21 @@ export function CommandPalette({
   const [active, setActive] = useState(0);
   const listId = useId();
 
+  const inputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setActive(0);
-    }
+    if (!open) return;
+    setQuery("");
+    setActive(0);
+    // Give focus back to whatever opened the menu, unless the chosen command
+    // already moved it somewhere on purpose (like the new-task field).
+    const opener = document.activeElement as HTMLElement | null;
+    return () => {
+      requestAnimationFrame(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && opener?.isConnected) opener.focus();
+      });
+    };
   }, [open]);
 
   const options = useMemo<Option[]>(() => {
@@ -102,6 +112,20 @@ export function CommandPalette({
     option.run();
   }
 
+  /**
+   * The dialog is modal: Escape closes it from anywhere inside, and Tab
+   * stays on the search field (the options are picked with the arrows).
+   */
+  function handleDialogKeyDown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      inputRef.current?.focus();
+    }
+  }
+
   function handleKeyDown(event: KeyboardEvent): void {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -112,9 +136,6 @@ export function CommandPalette({
     } else if (event.key === "Enter") {
       event.preventDefault();
       choose(options[active]);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
     }
   }
 
@@ -128,10 +149,17 @@ export function CommandPalette({
         aria-label="Close command menu"
         onClick={onClose}
       />
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Command menu">
+      <div
+        className="palette"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command menu"
+        onKeyDown={handleDialogKeyDown}
+      >
         <div className="palette-input">
           <Search className="i" aria-hidden="true" />
           <input
+            ref={inputRef}
             autoFocus
             role="combobox"
             aria-expanded="true"

@@ -43,6 +43,14 @@ function dayHeading(date: string, today: string): string {
   });
 }
 
+/**
+ * Finished top-level tasks. The Completed view, its count and "Clear
+ * completed" all use this one list, so they can never disagree.
+ */
+export function completedRoots(tasks: Task[]): Task[] {
+  return tasks.filter((t) => isRoot(t) && !isOpen(t));
+}
+
 /** How many open top-level tasks each sidebar view holds. */
 export function viewCounts(tasks: Task[], today: string): Record<View, number> {
   const open = tasks.filter((t) => isRoot(t) && isOpen(t));
@@ -51,7 +59,7 @@ export function viewCounts(tasks: Task[], today: string): Record<View, number> {
     today: open.filter((t) => t.dueDate !== null && t.dueDate <= today).length,
     week: open.filter((t) => isDueWithinDays(t, 6, today) || isOverdue(t, today)).length,
     overdue: open.filter((t) => isOverdue(t, today)).length,
-    completed: tasks.filter((t) => isRoot(t) && !isOpen(t)).length,
+    completed: completedRoots(tasks).length,
     trash: 0,
   };
 }

@@ -29,7 +29,7 @@ import type { SortOrder } from "../sortTasks";
 import { computeStats } from "../stats";
 import type { Theme } from "../theme";
 import type { Task, TaskPriority } from "../types";
-import { groupTasks, longDate, VIEW_TITLES, type View, viewCounts } from "../views";
+import { completedRoots, groupTasks, longDate, VIEW_TITLES, type View, viewCounts } from "../views";
 import { CommandPalette, type PaletteCommand } from "./CommandPalette";
 import { CompletedView } from "./CompletedView";
 import { Composer } from "./Composer";
@@ -93,7 +93,7 @@ export function Workspace({
     () => groupTasks(filtered, view, today, sortOrder),
     [filtered, view, today, sortOrder],
   );
-  const doneTasks = useMemo(() => tasks.filter((t) => t.status === "done"), [tasks]);
+  const doneTasks = useMemo(() => completedRoots(tasks), [tasks]);
 
   // Browser tab: "(3) Today · NextUp", so the open count shows in the background.
   const baseTitle = `${counts.all > 0 ? `(${counts.all}) ` : ""}${VIEW_TITLES[view]} · NextUp`;
@@ -236,7 +236,12 @@ export function Workspace({
     }
     if (view === "completed") {
       return doneTasks.length > 0 ? (
-        <CompletedView tasks={doneTasks} onToggleDone={data.toggleDone} onDelete={data.remove} />
+        <CompletedView
+          tasks={doneTasks}
+          onToggleDone={data.toggleDone}
+          onDelete={data.remove}
+          highlightId={highlightId}
+        />
       ) : (
         <div className="empty">
           <p>{EMPTY_TEXT.completed}</p>

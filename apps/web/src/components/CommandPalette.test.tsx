@@ -23,6 +23,16 @@ function setup() {
 }
 
 describe("CommandPalette", () => {
+  it("keeps Tab inside the dialog and closes on Escape from anywhere in it", () => {
+    const { input, onClose } = setup();
+    const option = screen.getByRole("option", { name: /Switch to dark mode/ });
+    option.focus();
+    fireEvent.keyDown(option, { key: "Tab" });
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(option, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it("lists commands when the box is empty", () => {
     setup();
     expect(screen.getByRole("option", { name: /Switch to dark mode/ })).toBeInTheDocument();

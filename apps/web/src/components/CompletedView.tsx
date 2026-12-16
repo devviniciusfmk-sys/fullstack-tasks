@@ -8,6 +8,8 @@ interface CompletedViewProps {
   tasks: Task[];
   onToggleDone: (task: Task) => void;
   onDelete: (task: Task) => void;
+  /** Task picked in the command menu: scrolled to and briefly highlighted. */
+  highlightId?: number | null;
 }
 
 /** Heading for a completion-day group: Today, Yesterday, or "Dec 8". */
@@ -24,7 +26,7 @@ function groupHeading(date: string, today: string): string {
  * Tasks without a completion time (finished before completedAt existed)
  * sit under "Earlier".
  */
-export function CompletedView({ tasks, onToggleDone, onDelete }: CompletedViewProps) {
+export function CompletedView({ tasks, onToggleDone, onDelete, highlightId }: CompletedViewProps) {
   const today = todayString();
   const groups = new Map<string, Task[]>();
   for (const task of tasks) {
@@ -53,7 +55,11 @@ export function CompletedView({ tasks, onToggleDone, onDelete }: CompletedViewPr
             </h2>
             <ul className="tasks">
               {list.map((task) => (
-                <li key={task.id} className="task done">
+                <li
+                  key={task.id}
+                  id={`task-${task.id}`}
+                  className={`task done${task.id === highlightId ? " highlighted" : ""}`}
+                >
                   <span className="check checked" aria-hidden="true" />
                   <div className="task-body">
                     <p className="task-title">{task.title}</p>
