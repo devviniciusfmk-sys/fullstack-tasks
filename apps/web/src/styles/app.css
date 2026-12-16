@@ -136,13 +136,13 @@ kbd {
 
 .btn-secondary {
   background: var(--raised);
-  border-color: var(--border);
+  border-color: var(--border-input);
   color: var(--ink-2);
   box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  border-color: var(--muted);
   color: var(--ink);
 }
 
