@@ -51,3 +51,10 @@ Format: context → decision → cost.
 - **Decision:** Status changes update the screen first, then call the API. If the call fails, the error shows and the list reloads from the server.
 - **Cost:** For a moment the screen can show a state the server rejected.
 - **Decided by:** Claude Code
+
+## D8 · Deploy the web app from CI (2026-12-16)
+
+- **Context:** The repo moved to a new GitHub account. The Vercel Git link only sees repos of the old account, so pushes stopped deploying.
+- **Decision:** A `deploy` job in CI runs the Vercel CLI after lint, tests, e2e and the docs check pass. `main` goes to production, pull requests get a preview. It needs one secret, `VERCEL_TOKEN`.
+- **Cost:** One more secret to rotate, and the deploy waits for the whole CI (about 3 minutes).
+- **Decided by:** Claude Code, approved by Vinicius

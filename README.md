@@ -80,6 +80,8 @@ npm run dev:web
 
 Before you deploy, set `JWT_SECRET` to a long random value. See `apps/api/.env.example`.
 
+The web app deploys from CI: when every check is green, the `deploy` job publishes `main` to Vercel and gives each pull request a preview. It needs a `VERCEL_TOKEN` repository secret.
+
 ## Usage
 
 Keyboard shortcuts work anywhere outside a text field:
