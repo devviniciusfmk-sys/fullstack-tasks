@@ -62,7 +62,7 @@ test("the demo account opens with a suggestion for what to do next", async ({ pa
 
 test("the landing page leads to the sign-in form", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("minus the guessing");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("the one task to do now");
   await page.getByRole("button", { name: "Create an account" }).click();
   await expect(page).toHaveURL(/#signin$/);
   await expect(page.getByLabel("Email")).toBeVisible();
