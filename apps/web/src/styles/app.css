@@ -92,7 +92,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1;
-  padding: 3px 5px;
+  padding: 4px 4px;
   border-radius: 4px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -157,7 +157,7 @@ kbd {
 
 .btn-danger-soft {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 8px;
   background: var(--danger-soft);
   color: var(--danger);
 }
@@ -198,7 +198,7 @@ kbd {
 .input {
   width: 100%;
   height: 36px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: var(--radius);
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -214,7 +214,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .field label {
@@ -238,7 +238,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 10px;
+  padding: 12px 8px;
   background: var(--sidebar);
   border-right: 1px solid var(--border);
 }
@@ -253,7 +253,7 @@ kbd {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand-mark {
@@ -283,8 +283,8 @@ kbd {
   gap: 8px;
   width: 100%;
   height: 32px;
-  padding: 0 8px 0 10px;
-  margin-bottom: 10px;
+  padding: 0 8px 0 8px;
+  margin-bottom: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--raised);
@@ -303,7 +303,7 @@ kbd {
 }
 
 .nav-label {
-  padding: 14px 10px 4px;
+  padding: 12px 8px 4px;
   font-size: 12px;
   font-weight: 500;
   color: var(--faint);
@@ -318,10 +318,10 @@ kbd {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
@@ -363,7 +363,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--border);
 }
 
@@ -377,7 +377,7 @@ kbd {
 .account-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   height: 42px;
@@ -597,8 +597,8 @@ kbd {
 .composer-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px 6px 14px;
+  gap: 8px;
+  padding: 8px 12px 6px 12px;
 }
 
 .composer-row > svg {
@@ -616,7 +616,7 @@ kbd {
 }
 
 .composer-desc {
-  padding: 0 14px 8px 40px;
+  padding: 0 12px 8px 40px;
 }
 
 .composer-desc input {
@@ -637,7 +637,7 @@ kbd {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  padding: 8px 10px;
+  padding: 8px 8px;
   border-top: 1px solid var(--border);
 }
 
@@ -648,9 +648,9 @@ kbd {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -706,9 +706,9 @@ kbd {
 .seg button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 22px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -776,7 +776,7 @@ kbd {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
   column-gap: 12px;
-  padding: 9px 8px;
+  padding: 8px 8px;
   border-radius: var(--radius);
   transition: background 0.2s;
 }
@@ -946,7 +946,7 @@ kbd {
 
 .subtasks .task {
   grid-template-columns: 16px minmax(0, 1fr) auto;
-  padding: 5px 6px;
+  padding: 4px 6px;
 }
 
 .subtasks .check {
@@ -976,7 +976,7 @@ kbd {
 
 /* Inline edit */
 .edit-form {
-  padding: 4px 14px 14px;
+  padding: 4px 12px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -993,7 +993,7 @@ kbd {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 /* Empty and loading */
@@ -1021,7 +1021,7 @@ kbd {
 .skeleton {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .skeleton span {
@@ -1052,7 +1052,7 @@ kbd {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   padding: 32px 20px;
   border-left: 1px solid var(--border);
 }
@@ -1064,11 +1064,21 @@ kbd {
   background: var(--surface);
 }
 
+/* Only "Up next" stays a card in the rail; the rest are flat sections
+   split by hairlines, so the rail reads as one column, not a stack of boxes. */
+.rail .panel:not(.next) {
+  padding: 16px 4px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
 .panel-label {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
@@ -1096,7 +1106,7 @@ kbd {
 .next-actions {
   display: flex;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .next-actions .btn {
@@ -1121,7 +1131,7 @@ kbd {
 
 .bar {
   height: 4px;
-  margin: 10px 0 14px;
+  margin: 8px 0 12px;
   border-radius: 999px;
   background: var(--hover);
   overflow: hidden;
@@ -1142,10 +1152,8 @@ kbd {
 }
 
 .stat {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg);
+  padding: 0 0 0 8px;
+  border-left: 2px solid var(--border);
 }
 
 .stat b {
@@ -1184,7 +1192,7 @@ kbd {
 }
 
 .productivity-empty {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -1275,7 +1283,7 @@ kbd {
 .shortcuts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 10px;
+  gap: 6px 8px;
   align-items: center;
   font-size: 12.5px;
   color: var(--muted);
@@ -1316,8 +1324,8 @@ kbd {
 .palette-input {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
+  gap: 8px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--border);
   color: var(--muted);
 }
@@ -1340,7 +1348,7 @@ kbd {
 }
 
 .palette-section {
-  padding: 8px 10px 4px;
+  padding: 8px 8px 4px;
   font-size: 11.5px;
   font-weight: 500;
   color: var(--faint);
@@ -1349,9 +1357,9 @@ kbd {
 .palette-option {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 38px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: var(--radius);
   color: var(--ink-2);
   cursor: pointer;
@@ -1380,7 +1388,7 @@ kbd {
 }
 
 .palette-empty {
-  padding: 18px 10px;
+  padding: 16px 8px;
   color: var(--muted);
   text-align: center;
 }
@@ -1525,7 +1533,7 @@ kbd {
 
 .focus-duration-btn {
   height: 24px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -1560,7 +1568,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .focus-slimbar,
@@ -1627,7 +1635,7 @@ kbd {
 }
 
 .auth-foot {
-  margin-top: 18px;
+  margin-top: 16px;
   font-size: 13px;
   color: var(--muted);
 }
@@ -1689,7 +1697,7 @@ kbd {
 
 .preview {
   width: min(440px, 100%);
-  padding: 14px;
+  padding: 12px;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
@@ -1700,7 +1708,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 14px;
+  padding: 12px 12px;
   margin-bottom: 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
   border-radius: var(--radius-lg);
@@ -1724,7 +1732,7 @@ kbd {
 .preview li {
   display: flex;
   gap: 12px;
-  padding: 10px 8px;
+  padding: 8px 8px;
   border-top: 1px solid var(--border);
 }
 
@@ -1769,6 +1777,20 @@ kbd {
 }
 
 @media (max-width: 760px) {
+  /* Touch targets: 44px minimum on phones (WCAG 2.5.5 / Apple HIG). */
+  .icon-btn,
+  .subtasks .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Checkboxes: 24px meets WCAG 2.2 AA target size (2.5.8). */
+  .check,
+  .subtasks .check {
+    width: 24px;
+    height: 24px;
+  }
+
   .shell {
     display: block;
   }
@@ -1785,7 +1807,7 @@ kbd {
     align-items: center;
     gap: 8px;
     height: 52px;
-    padding: 0 10px;
+    padding: 0 8px;
     border-bottom: 1px solid var(--border);
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     backdrop-filter: blur(10px);
@@ -1818,7 +1840,7 @@ kbd {
   }
 
   .main {
-    padding: 18px 16px 120px;
+    padding: 16px 16px 120px;
   }
 
   .view-tools {
@@ -1845,7 +1867,7 @@ kbd {
   }
 
   .view-head {
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .edit-row {
@@ -1865,7 +1887,7 @@ kbd {
   .focus-timer:not(.focus-expanded) .focus-slimbar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .focus-countdown-inline {
