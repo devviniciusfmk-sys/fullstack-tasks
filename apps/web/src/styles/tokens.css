@@ -20,6 +20,8 @@
   --faint: #6e6e67;
   --border: #e7e7e3;
   --border-strong: #d7d7d1;
+  /* Edges of text fields: 3:1 against the surface (WCAG 1.4.11). */
+  --border-input: #8e8e86;
 
   --accent: #17795e;
   --accent-hover: #12664f;
@@ -59,6 +61,7 @@
   --faint: #85857f;
   --border: #262624;
   --border-strong: #34342f;
+  --border-input: #6a6a64;
 
   --accent: #2fb385;
   --accent-hover: #3cc794;

@@ -37,6 +37,7 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
   const [dueDate, setDueDate] = useState<string | null>(defaultDueDate);
   const [repeat, setRepeat] = useState<RepeatRule>("none");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const today = todayString();
 
   async function handleSubmit(event: FormEvent): Promise<void> {
@@ -75,7 +76,12 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
   }
 
   return (
-    <form className="composer" onSubmit={handleSubmit} aria-label="Add a task">
+    <form
+      className={`composer${open ? " open" : ""}`}
+      onSubmit={handleSubmit}
+      onFocus={() => setOpen(true)}
+      aria-label="Add a task"
+    >
       <div className="composer-row">
         <Plus className="i" aria-hidden="true" />
         <label htmlFor="new-title" className="sr-only">

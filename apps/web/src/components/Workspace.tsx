@@ -5,7 +5,6 @@ import {
   ClockAlert,
   Eraser,
   Inbox,
-  Keyboard,
   ListFilter,
   LogOut,
   Menu,
@@ -45,11 +44,31 @@ const DEMO_EMAIL = "demo@fullstack-tasks.app";
 
 const EMPTY_TEXT: Record<View, string> = {
   all: "Nothing to do. Add a task above.",
-  today: "Nothing due today. Enjoy the free time, or pull something from All tasks.",
+  today: "Nothing due today.",
   week: "Nothing due in the next 7 days.",
-  overdue: "Nothing overdue. Nice.",
+  overdue: "Nothing overdue.",
   completed: "Finished tasks show up here, grouped by day.",
   trash: "",
+};
+
+/** Every empty view says what to do next, with a button that does it. */
+const EMPTY_NEXT: Partial<Record<View, { text: string; action: string; to: View }>> = {
+  today: {
+    text: "Enjoy the free time, or pick something from All tasks.",
+    action: "Open All tasks",
+    to: "all",
+  },
+  week: {
+    text: "The week is clear. Plan ahead from All tasks.",
+    action: "Open All tasks",
+    to: "all",
+  },
+  overdue: {
+    text: "You are on track. See what is left for today.",
+    action: "Back to Today",
+    to: "today",
+  },
+  completed: { text: "Finish a task and it lands here.", action: "Back to Today", to: "today" },
 };
 
 interface WorkspaceProps {
@@ -244,7 +263,7 @@ export function Workspace({
         />
       ) : (
         <div className="empty">
-          <p>{EMPTY_TEXT.completed}</p>
+          <EmptyView view="completed" onGo={setView} />
         </div>
       );
     }
@@ -269,7 +288,7 @@ export function Workspace({
               </button>
             </>
           ) : (
-            <p className="empty-title">{EMPTY_TEXT[view]}</p>
+            <EmptyView view={view} onGo={setView} />
           )}
         </div>
       );
@@ -417,30 +436,6 @@ export function Workspace({
         {upNext}
         <StatsBar stats={stats} />
         <ProductivityChart stats={data.productivity} />
-        <section className="panel" aria-label="Keyboard shortcuts">
-          <p className="panel-label">
-            <Keyboard className="i i-sm" aria-hidden="true" />
-            Shortcuts
-          </p>
-          <dl className="shortcuts">
-            <dt>
-              <kbd>N</kbd>
-            </dt>
-            <dd>New task</dd>
-            <dt>
-              <kbd>⌘K</kbd>
-            </dt>
-            <dd>Search and commands</dd>
-            <dt>
-              <kbd>F</kbd>
-            </dt>
-            <dd>Focus on Up next</dd>
-            <dt>
-              <kbd>D</kbd>
-            </dt>
-            <dd>Dark mode</dd>
-          </dl>
-        </section>
       </aside>
 
       <CommandPalette
@@ -488,5 +483,22 @@ export function Workspace({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function EmptyView({ view, onGo }: { view: View; onGo: (view: View) => void }) {
+  const next = EMPTY_NEXT[view];
+  return (
+    <>
+      <p className="empty-title">{EMPTY_TEXT[view]}</p>
+      {next ? (
+        <>
+          <p>{next.text}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => onGo(next.to)}>
+            {next.action}
+          </button>
+        </>
+      ) : null}
+    </>
   );
 }

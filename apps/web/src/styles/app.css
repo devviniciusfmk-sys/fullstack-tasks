@@ -200,7 +200,7 @@ kbd {
   height: 36px;
   padding: 0 12px;
   border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-input);
   background: var(--surface);
   outline: 0;
 }
@@ -580,7 +580,7 @@ kbd {
 /* ---------- Composer (quick add) ---------- */
 .composer {
   margin-bottom: 28px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-input);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
@@ -590,8 +590,16 @@ kbd {
 }
 
 .composer:focus-within {
-  border-color: var(--border-strong);
+  border-color: var(--accent);
   box-shadow: var(--shadow-md);
+}
+
+/* Folded to one line until first used, so the list (not the form) leads
+   the page. Once open it stays open: folding on blur would move the list
+   under the pointer between mousedown and click. */
+.composer:not(.open) .composer-opts,
+.composer:not(.open) .composer-desc {
+  display: none;
 }
 
 .composer-row {
@@ -1280,15 +1288,6 @@ kbd {
   color: var(--muted);
 }
 
-.shortcuts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 8px;
-  align-items: center;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
 /* ---------- Command palette ---------- */
 .palette-backdrop {
   position: fixed;
@@ -1782,6 +1781,13 @@ kbd {
   .subtasks .icon-btn {
     width: 44px;
     height: 44px;
+  }
+
+  .btn,
+  .nav-item,
+  .chip,
+  .seg button {
+    min-height: 44px;
   }
 
   /* Checkboxes: 24px meets WCAG 2.2 AA target size (2.5.8). */
