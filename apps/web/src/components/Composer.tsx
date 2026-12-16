@@ -19,7 +19,8 @@ const REPEAT_NAMES: Record<RepeatRule, string> = {
 };
 
 interface ComposerProps {
-  onCreate: (input: NewTaskInput) => Promise<void>;
+  /** Resolves to true when the task was saved; on false the draft stays. */
+  onCreate: (input: NewTaskInput) => Promise<boolean>;
   /** Due date the composer starts with, e.g. today in the Today view. */
   defaultDueDate?: string | null;
 }
@@ -43,13 +44,16 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
     if (title.trim() === "" || busy) return;
     setBusy(true);
     try {
-      await onCreate({
+      const saved = await onCreate({
         title: title.trim(),
         description: description.trim(),
         priority,
         dueDate,
         repeat,
       });
+      // Keep what the user typed when the server said no: the error banner
+      // explains why, and pressing Enter again retries.
+      if (!saved) return;
       setTitle("");
       setDescription("");
       setPriority("medium");

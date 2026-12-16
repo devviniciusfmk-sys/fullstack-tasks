@@ -12,6 +12,7 @@ import {
 } from "../api";
 import type { TaskEditInput } from "../components/TaskList";
 import type { ProductivityStats, RepeatRule, Task, TaskPriority, TaskStatus } from "../types";
+import { completedRoots } from "../views";
 
 export interface NewTaskInput {
   title: string;
@@ -49,25 +50,29 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
   const [undo, setUndo] = useState<UndoState | null>(null);
   const undoTimer = useRef<number | null>(null);
 
-  const load = useCallback(async () => {
-    if (!enabled) return;
-    setError("");
-    try {
-      // One fetch for all tasks: views, groups and sorting happen in the
-      // browser, so subtasks always stay next to their parent.
-      setTasks(await fetchTasks());
-      // The chart is a bonus: if its fetch fails, the list still works.
-      setProductivity(await fetchTaskStats().catch(() => null));
-    } catch (err) {
-      if (isAuthError(err)) {
-        onAuthLost();
-        return;
+  /** `keepError` keeps a banner from a failed change visible while the list reloads. */
+  const load = useCallback(
+    async (keepError = false) => {
+      if (!enabled) return;
+      if (!keepError) setError("");
+      try {
+        // One fetch for all tasks: views, groups and sorting happen in the
+        // browser, so subtasks always stay next to their parent.
+        setTasks(await fetchTasks());
+        // The chart is a bonus: if its fetch fails, the list still works.
+        setProductivity(await fetchTaskStats().catch(() => null));
+      } catch (err) {
+        if (isAuthError(err)) {
+          onAuthLost();
+          return;
+        }
+        setError(message(err, "Could not load tasks."));
+      } finally {
+        setLoading(false);
       }
-      setError(message(err, "Could not load tasks."));
-    } finally {
-      setLoading(false);
-    }
-  }, [enabled, onAuthLost]);
+    },
+    [enabled, onAuthLost],
+  );
 
   useEffect(() => {
     if (enabled) {
@@ -87,17 +92,23 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
     [],
   );
 
-  /** Runs one change, reloads, and turns a failure into the error banner. */
+  /**
+   * Runs one change, reloads, and turns a failure into the error banner.
+   * Resolves to true only when the server accepted the change, so callers
+   * (like the composer) can keep what the user typed when it fails.
+   */
   const run = useCallback(
-    async (action: () => Promise<unknown>, fallback: string) => {
+    async (action: () => Promise<unknown>, fallback: string): Promise<boolean> => {
       try {
         await action();
-        await load();
       } catch (err) {
         setError(message(err, fallback));
-        // Undo any optimistic change by reloading what the server has.
-        void load();
+        // Settle any optimistic change with what the server has.
+        void load(true);
+        return false;
       }
+      await load();
+      return true;
     },
     [load],
   );
@@ -107,12 +118,15 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
    * server answer (or the reload after an error) settles the real state.
    */
   const changeStatus = useCallback(
-    (task: Task, status: TaskStatus) => {
+    async (task: Task, status: TaskStatus) => {
       const completedAt = status === "done" ? new Date().toISOString() : null;
-      setTasks((current) =>
-        current.map((t) => (t.id === task.id ? { ...t, status, completedAt } : t)),
-      );
-      return run(() => updateTask(task.id, { status }), "Could not update the task.");
+      const patch = (from: Task) => (t: Task) => (t.id === from.id ? from : t);
+      setTasks((current) => current.map(patch({ ...task, status, completedAt })));
+      const ok = await run(() => updateTask(task.id, { status }), "Could not update the task.");
+      // If the server (or the network) said no, put back the last state we
+      // know it has, even when the reload fails too.
+      if (!ok) setTasks((current) => current.map(patch(task)));
+      return ok;
     },
     [run],
   );
@@ -178,7 +192,7 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
       run(async () => {
         // Deleting a done parent also deletes its subtasks, so only delete
         // each done root once; the undo restores those roots.
-        const doneRoots = tasks.filter((t) => t.status === "done" && t.parentId === null);
+        const doneRoots = completedRoots(tasks);
         await Promise.all(doneRoots.map((t) => deleteTask(t.id)));
         const n = doneRoots.length;
         showUndo(
@@ -201,8 +215,15 @@ export function useTasks(enabled: boolean, onAuthLost: () => void) {
 
     emptyTrash: () =>
       run(async () => {
-        await Promise.all(trash.map((t) => purgeTask(t.id)));
+        // Purging a parent also purges its subtasks, so only purge the top of
+        // each tree. allSettled + reload keeps the screen right even when
+        // one delete fails halfway.
+        const inTrash = new Set(trash.map((t) => t.id));
+        const tops = trash.filter((t) => t.parentId === null || !inTrash.has(t.parentId));
+        const results = await Promise.allSettled(tops.map((t) => purgeTask(t.id)));
         await loadTrash();
+        const failed = results.find((r) => r.status === "rejected");
+        if (failed) throw failed.reason;
       }, "Could not empty the trash."),
   };
 }

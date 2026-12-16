@@ -5,7 +5,7 @@ import { Composer } from "./Composer";
 
 describe("Composer", () => {
   it("creates a task with the chosen priority, date and repeat", async () => {
-    const onCreate = vi.fn().mockResolvedValue(undefined);
+    const onCreate = vi.fn().mockResolvedValue(true);
     render(<Composer onCreate={onCreate} />);
     fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Pay the rent" } });
     fireEvent.click(screen.getByRole("button", { name: "High" }));
@@ -21,6 +21,18 @@ describe("Composer", () => {
     });
     // The form resets after saving.
     expect(await screen.findByLabelText("Task title")).toHaveValue("");
+  });
+
+  it("keeps the draft when the server refuses the task", async () => {
+    const onCreate = vi.fn().mockResolvedValue(false);
+    render(<Composer onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Pay the rent" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await vi.waitFor(() => expect(onCreate).toHaveBeenCalled());
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add task" })).not.toBeDisabled(),
+    );
+    expect(screen.getByLabelText("Task title")).toHaveValue("Pay the rent");
   });
 
   it("does nothing without a title", () => {
