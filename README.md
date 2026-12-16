@@ -121,7 +121,7 @@ npm run e2e                                     # Playwright, starts API + web f
 ```
 
 - **API (48 tests):** auth, per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Three of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
-- **Web (62 tests):** the next-task rule, view grouping and counts, the quick-add composer, the command menu, the task list, the chart and the focus timer logic.
+- **Web (67 tests):** the next-task rule, view grouping and counts, the quick-add composer, the command menu, the task list, the chart, the focus timer logic and what happens when the API fails.
 - **End-to-end (4 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, and an axe check for serious accessibility problems on the login page and the app.
 
 ## How I built it
