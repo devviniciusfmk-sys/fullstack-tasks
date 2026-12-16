@@ -5,6 +5,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Added
+- Focus music: paste a Spotify playlist link and its player shows inside the focus timer.
 - Tasks from a photo: a vision model on the server suggests up to 5 tasks from a photo, and you review them before saving. Free models only, 10 photos a day per account.
 - MCP server (`apps/mcp`): Claude, Codex or any MCP client can ask what's next, list, add and complete tasks.
 - Personal access tokens for agents: create, list and revoke them from "Connect an AI agent" in the account menu.

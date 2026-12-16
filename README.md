@@ -31,7 +31,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Tasks from a photo:** take a photo of an appointment card, a bill or a note. A vision model on the server suggests up to 5 tasks (title, date, priority, details), and you check, edit and pick before anything is saved. It runs on the server's OpenRouter key with free models only and a daily limit per account (10 by default). Without a key on the server, the camera button does not show.
 - **Command menu (⌘K / Ctrl+K):** search tasks, jump to a view, toggle dark mode, or type a new task and press Enter.
 - **Subtasks, due dates and repeating tasks** (daily, weekly, monthly). A repeating task comes back when you finish it.
-- **Focus timer** (25/5, 50/10 or custom) that counts sessions per task.
+- **Focus timer** (25/5, 50/10 or custom) that counts sessions per task, with **focus music**: paste a Spotify playlist link once and the Spotify player sits inside the timer. It is Spotify's own embed, so there is no login to NextUp's side; full tracks play when you are logged in to Spotify in the browser, otherwise previews.
 - **Progress panel and a 14-day chart** with your completion streak.
 - **Safe delete:** delete asks first, then you get 5 seconds to undo, and the Trash keeps it until you empty it.
 - **Accounts:** email and password (bcrypt + JWT). Each account only ever sees its own tasks.
@@ -140,7 +140,7 @@ npm run e2e                                     # Playwright, starts API + web f
 - **Core (7 tests):** the Up next rule, shared by the app and the MCP server.
 - **API (64 tests):** auth, photo import (drafts are never saved, daily limit, free models only, fallback to the next model, cleaning what the model returns), access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Four of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
 - **MCP (6 tests):** the server talks to a real API on a free port through an MCP client, the same path Claude would use: add, pick next, complete, filter, a wrong id, a revoked token.
-- **Web (76 tests):** view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the photo review, the task list, the chart, the focus timer logic and what happens when the API fails.
+- **Web (81 tests):** view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the photo review, the task list, the chart, the focus timer logic, the Spotify link parser and player, and what happens when the API fails.
 - **End-to-end (7 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), a photo whose drafts are reviewed before saving (the model's answer is stubbed), and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
 ## How I built it
