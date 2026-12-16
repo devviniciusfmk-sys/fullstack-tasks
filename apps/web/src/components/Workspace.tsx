@@ -18,8 +18,8 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { SavedAuth } from "../api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchFeatures, type SavedAuth } from "../api";
 import { todayString } from "../dueDates";
 import { readFocusCounts } from "../focusTimer";
 import { useShortcuts } from "../hooks/useShortcuts";
@@ -35,6 +35,7 @@ import { Composer } from "./Composer";
 import { FocusTimer } from "./FocusTimer";
 import { Brand, Sidebar } from "./layout/Sidebar";
 import { NextTaskCard } from "./NextTaskCard";
+import { PhotoImport } from "./PhotoImport";
 import { ProductivityChart } from "./ProductivityChart";
 import { StatsBar } from "./StatsBar";
 import { TaskList } from "./TaskList";
@@ -95,6 +96,16 @@ export function Workspace({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [focusTask, setFocusTask] = useState<Task | null>(null);
+  const [photoAvailable, setPhotoAvailable] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const closePhoto = useCallback(() => setPhotoOpen(false), []);
+
+  // Photo import needs a vision key on the server; hide the camera without it.
+  useEffect(() => {
+    fetchFeatures()
+      .then((f) => setPhotoAvailable(f.photoImport))
+      .catch(() => setPhotoAvailable(false));
+  }, []);
   const [focusExpanded, setFocusExpanded] = useState(false);
   const [focusCounts, setFocusCounts] = useState<Record<number, number>>(() => readFocusCounts());
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -425,6 +436,7 @@ export function Workspace({
               key={view}
               onCreate={data.create}
               defaultDueDate={view === "today" ? today : null}
+              onPhoto={photoAvailable ? () => setPhotoOpen(true) : undefined}
             />
           ) : null}
 
@@ -454,6 +466,8 @@ export function Workspace({
         }
         onPickTask={pickTask}
       />
+
+      {photoOpen ? <PhotoImport onCreate={data.create} onClose={closePhoto} /> : null}
 
       {focusTask ? (
         <FocusTimer

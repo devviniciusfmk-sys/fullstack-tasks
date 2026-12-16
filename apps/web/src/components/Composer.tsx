@@ -1,4 +1,4 @@
-import { CalendarDays, Mic, Plus, Repeat } from "lucide-react";
+import { CalendarDays, Camera, Mic, Plus, Repeat } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { dateAfter, todayString } from "../dueDates";
 import { useSpeech } from "../hooks/useSpeech";
@@ -25,6 +25,8 @@ interface ComposerProps {
   onCreate: (input: NewTaskInput) => Promise<boolean>;
   /** Due date the composer starts with, e.g. today in the Today view. */
   defaultDueDate?: string | null;
+  /** Opens "Tasks from a photo". Left out when the server has no vision key. */
+  onPhoto?: () => void;
 }
 
 /**
@@ -32,7 +34,7 @@ interface ComposerProps {
  * are one click each, as chips under the title, so adding a task never
  * needs a form with five fields.
  */
-export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
+export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
@@ -127,6 +129,17 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
             onClick={speech.listening ? speech.stop : speech.start}
           >
             <Mic className="i ia-pop" aria-hidden="true" />
+          </button>
+        ) : null}
+        {onPhoto ? (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Add tasks from a photo"
+            title="Add from a photo"
+            onClick={onPhoto}
+          >
+            <Camera className="i ia-pop" aria-hidden="true" />
           </button>
         ) : null}
         <kbd title="Shortcut: N">N</kbd>

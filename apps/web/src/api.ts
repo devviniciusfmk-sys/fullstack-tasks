@@ -258,3 +258,26 @@ export async function revokeAccessToken(id: number): Promise<void> {
   });
   if (!res.ok) await handle<never>(res);
 }
+
+/** Optional features of this API server (for example photo import needs a key on the server). */
+export async function fetchFeatures(): Promise<{ photoImport: boolean }> {
+  const res = await fetch(`${API_URL}/api/features`);
+  return handle<{ photoImport: boolean }>(res);
+}
+
+export interface TaskDraft {
+  title: string;
+  dueDate: string | null;
+  priority: TaskPriority;
+  notes: string | null;
+}
+
+/** Sends a photo to the API, which asks a vision model for task drafts. Nothing is saved. */
+export async function readPhoto(image: string): Promise<TaskDraft[]> {
+  const res = await fetch(`${API_URL}/api/tasks/from-photo`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ image, today: todayString() }),
+  });
+  return (await handle<{ drafts: TaskDraft[] }>(res)).drafts;
+}
