@@ -4,6 +4,7 @@ import { StatsBar } from "./components/StatsBar";
 import { TaskList } from "./components/TaskList";
 import { computeStats } from "./stats";
 import type { Task } from "./types";
+import { groupTasks } from "./views";
 
 function yesterday(): string {
   const date = new Date();
@@ -63,13 +64,20 @@ function renderList(list: Task[] = tasks, focusCounts: Record<number, number> = 
     onDelete: vi.fn(),
     onEdit: vi.fn(),
     onAddSubtask: vi.fn(),
-    onLoadExamples: vi.fn(),
     onFocus: vi.fn(),
     focusCounts,
-    hasTasks: list.length > 0,
-    onClearFilters: vi.fn(),
   };
-  render(<TaskList tasks={list} {...handlers} />);
+  // "all" view: groups the open top-level tasks; done ones go in a Done group here
+  // so the tests can still click them.
+  const groups = [
+    ...groupTasks(list, "all", "2026-12-16", "priority"),
+    {
+      id: "done",
+      title: "Done",
+      tasks: list.filter((t) => t.status === "done" && t.parentId === null),
+    },
+  ];
+  render(<TaskList groups={groups} allTasks={list} {...handlers} />);
   return handlers;
 }
 
@@ -78,7 +86,7 @@ describe("TaskList", () => {
     renderList();
     expect(screen.getByText("Learn React")).toBeInTheDocument();
     expect(screen.getByText("Ship v1")).toBeInTheDocument();
-    expect(screen.getByText("High priority")).toBeInTheDocument();
+    expect(screen.getByText(/High priority/)).toBeInTheDocument();
     expect(screen.getByText("Go through the official tutorial.")).toBeInTheDocument();
   });
 
@@ -87,13 +95,6 @@ describe("TaskList", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     fireEvent.click(checkboxes[0]);
     expect(onToggleDone).toHaveBeenCalledWith(tasks[0]);
-  });
-
-  it("shows an empty state with a button to load example tasks", () => {
-    const { onLoadExamples } = renderList([]);
-    expect(screen.getByText("Nothing to do. Add a task above.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Load example tasks" }));
-    expect(onLoadExamples).toHaveBeenCalled();
   });
 
   it("flags an overdue task and shows its due label", () => {
@@ -169,9 +170,8 @@ describe("StatsBar", () => {
   it("shows totals and the completion percent once, on the progress bar", () => {
     render(<StatsBar stats={computeStats(tasks, "2026-12-10")} />);
     // The numbers appear once in the row; the percent lives on the bar only.
-    expect(screen.getByText("total")).toBeInTheDocument();
-    expect(screen.getByText("done")).toBeInTheDocument();
     expect(screen.getByText("to do")).toBeInTheDocument();
+    expect(screen.getByText("overdue")).toBeInTheDocument();
     expect(screen.queryByText(/% done/)).not.toBeInTheDocument();
     expect(screen.getByLabelText("33% of tasks done")).toBeInTheDocument();
   });

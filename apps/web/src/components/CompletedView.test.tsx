@@ -28,7 +28,7 @@ describe("CompletedView", () => {
     );
     // No tasks: nothing rendered (the app only shows this section when
     // there is at least one done task).
-    expect(container.querySelector(".completed-view")?.children).toHaveLength(0);
+    expect(container.querySelector(".groups")?.children).toHaveLength(0);
 
     rerender(
       <CompletedView
@@ -46,7 +46,7 @@ describe("CompletedView", () => {
       />,
     );
     // Two days, newest first; both Dec 10 tasks under one heading.
-    const headings = screen.getAllByRole("heading", { level: 3 });
+    const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings).toHaveLength(2);
     expect(screen.getByText("Finish the portfolio README")).toBeInTheDocument();
     expect(screen.getByText("Water the plants")).toBeInTheDocument();
@@ -61,8 +61,8 @@ describe("CompletedView", () => {
     expect(onToggleDone).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
 
     fireEvent.click(screen.getByRole("button", { name: "Delete Finish the portfolio README" }));
-    expect(screen.getByText(/Sure?/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText(/Sure?/));
+    expect(screen.getByText(/Delete\?/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Delete\?/));
     expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
   });
 });
