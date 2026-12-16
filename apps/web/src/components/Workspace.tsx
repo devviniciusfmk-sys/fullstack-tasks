@@ -1,3 +1,4 @@
+import { pickNextTask } from "@nextup/core";
 import {
   ArrowUpDown,
   CalendarRange,
@@ -23,7 +24,6 @@ import { todayString } from "../dueDates";
 import { readFocusCounts } from "../focusTimer";
 import { useShortcuts } from "../hooks/useShortcuts";
 import { useTasks } from "../hooks/useTasks";
-import { pickNextTask } from "../nextTask";
 import type { SortOrder } from "../sortTasks";
 import { computeStats } from "../stats";
 import type { Theme } from "../theme";

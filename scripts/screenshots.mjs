@@ -10,7 +10,11 @@ const desktop = { width: 1440, height: 900 };
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
 
 async function newPage(viewport, theme = "light", scale = 1) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: scale, reducedMotion: "reduce" });
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: scale,
+    reducedMotion: "reduce",
+  });
   await context.addInitScript((t) => localStorage.setItem("fullstack-tasks-theme", t), theme);
   return context.newPage();
 }
@@ -41,7 +45,10 @@ for (const theme of ["light", "dark"]) {
     await page.getByRole("combobox", { name: "Search tasks or type a command" }).fill("re");
     await page.screenshot({ path: `${OUT}/command-menu.png` });
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: /Focus on suggested task/ }).first().click();
+    await page
+      .getByRole("button", { name: /Focus on suggested task/ })
+      .first()
+      .click();
     await page.screenshot({ path: `${OUT}/focus-timer.png` });
   }
   const phone = await newPage({ width: 390, height: 844 }, theme, 2);

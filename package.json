@@ -9,15 +9,16 @@
     "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
     "lint": "biome check",
     "format": "biome check --write",
-    "test": "npm --workspace apps/api run test && npm --workspace apps/web run test",
-    "typecheck": "npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck",
+    "test": "npm --workspace packages/core run test && npm --workspace apps/api run test && npm --workspace apps/web run test",
+    "typecheck": "npm --workspace packages/core run typecheck && npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck",
     "e2e": "playwright test",
     "docs:check": "bash scripts/check_docs.sh",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "version": "0.1.0",
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

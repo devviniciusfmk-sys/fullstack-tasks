@@ -1,0 +1,12 @@
+{
+  "name": "@nextup/core",
+  "private": true,
+  "description": "The Up next rule, shared by the web app and the MCP server.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "0.1.0"
+}

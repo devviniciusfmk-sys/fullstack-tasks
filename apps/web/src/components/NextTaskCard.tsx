@@ -1,9 +1,9 @@
+import type { NextTask } from "@nextup/core";
 import { Check, Play, Sparkles, Timer } from "lucide-react";
-import type { NextTask } from "../nextTask";
 import type { Task } from "../types";
 
 interface NextTaskCardProps {
-  next: NextTask | null;
+  next: NextTask<Task> | null;
   onStart: (taskId: number) => void;
   onMarkDone: (taskId: number) => void;
   onFocus: (task: Task) => void;
