@@ -1,4 +1,5 @@
-/* NextUp design tokens — warm neutral grays, one accent (jade), priority
+/* Text colors pass WCAG AA (4.5:1) on every surface; checked by axe in e2e.
+   NextUp design tokens — warm neutral grays, one accent (jade), priority
    colors only on the checkbox ring. Geist for UI, Geist Mono for numbers
    and keys. 4px spacing grid, 13/14/16/20/24 type scale. */
 
@@ -15,8 +16,8 @@
   --active: #e8e8e4;
   --ink: #1d1d1b;
   --ink-2: #4b4b47;
-  --muted: #84847d;
-  --faint: #a8a8a1;
+  --muted: #67675f;
+  --faint: #6e6e67;
   --border: #e7e7e3;
   --border-strong: #d7d7d1;
 
@@ -32,7 +33,7 @@
 
   --danger: #c4361f;
   --danger-soft: #fbecea;
-  --warn-text: #9a6700;
+  --warn-text: #865a00;
   --warn-soft: #fbf3dc;
 
   --radius-sm: 6px;
@@ -54,8 +55,8 @@
   --active: #2a2a27;
   --ink: #ececea;
   --ink-2: #b9b9b4;
-  --muted: #8a8a84;
-  --faint: #64645f;
+  --muted: #9a9a94;
+  --faint: #85857f;
   --border: #262624;
   --border-strong: #34342f;
 
