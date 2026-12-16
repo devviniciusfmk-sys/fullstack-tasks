@@ -33,16 +33,28 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
   }
 
   return (
-    <section className="card auth-card">
-      <h2>{mode === "login" ? "Log in" : "Create your account"}</h2>
-      <p className="auth-note">
-        Your tasks are private to your account. Passwords are hashed on the server, never stored as
-        plain text.
+    <div className="auth-form">
+      <h1>{mode === "login" ? "Welcome back" : "Create your account"}</h1>
+      <p className="lead">
+        {mode === "login"
+          ? "Log in to see your tasks and what to do next."
+          : "Your tasks stay private to your account."}
       </p>
-      <form onSubmit={handleSubmit} className="task-form">
+      <button
+        type="button"
+        className="btn btn-secondary btn-lg btn-block"
+        onClick={onDemo}
+        disabled={busy}
+      >
+        <Play className="i i-sm" aria-hidden="true" />
+        Try the demo — no account needed
+      </button>
+      <p className="divider">or with email</p>
+      <form onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="auth-email">Email</label>
           <input
+            className="input"
             id="auth-email"
             type="email"
             value={email}
@@ -56,6 +68,7 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
           <div className="field">
             <label htmlFor="auth-display-name">Display name (optional)</label>
             <input
+              className="input"
               id="auth-display-name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -68,6 +81,7 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
         <div className="field">
           <label htmlFor="auth-password">Password</label>
           <input
+            className="input"
             id="auth-password"
             type="password"
             value={password}
@@ -83,43 +97,33 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
             {error}
           </p>
         ) : null}
-        <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          {mode === "login" ? <LogIn size={16} /> : <UserPlus size={16} />}
+        <button
+          type="submit"
+          className="btn btn-primary btn-lg btn-block auth-submit"
+          disabled={busy}
+        >
+          {mode === "login" ? (
+            <LogIn className="i i-sm" aria-hidden="true" />
+          ) : (
+            <UserPlus className="i i-sm" aria-hidden="true" />
+          )}
           {mode === "login" ? "Log in" : "Create account"}
         </button>
       </form>
-      <p className="auth-note">
-        {mode === "login" ? (
-          <>
-            No account yet?{" "}
-            <button type="button" className="auth-toggle" onClick={() => setMode("register")}>
-              Create one
-            </button>
-          </>
-        ) : (
-          <>
-            Already have an account?{" "}
-            <button type="button" className="auth-toggle" onClick={() => setMode("login")}>
-              Log in
-            </button>
-          </>
-        )}
-      </p>
-      <div className="auth-demo">
-        <p className="auth-note">Just looking around?</p>
+      <p className="auth-foot">
+        {mode === "login" ? "No account yet? " : "Already have an account? "}
         <button
           type="button"
-          className="btn btn-secondary btn-block"
-          onClick={onDemo}
-          disabled={busy}
+          className="link"
+          onClick={() => setMode(mode === "login" ? "register" : "login")}
         >
-          <Play size={16} />
-          Try the demo — no account needed
+          {mode === "login" ? "Create one" : "Log in"}
         </button>
-        <p className="auth-note auth-demo-note">
-          Shared demo account — anything you change is visible to everyone.
-        </p>
-      </div>
-    </section>
+      </p>
+      <p className="auth-fine">
+        The demo is a shared account: anything you change there is visible to everyone. Passwords
+        are hashed with bcrypt on the server.
+      </p>
+    </div>
   );
 }
