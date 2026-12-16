@@ -35,7 +35,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Accounts:** email and password (bcrypt + JWT). Each account only ever sees its own tasks.
 - **Dark mode, keyboard shortcuts, and a phone layout** with a slide-in menu.
 - **Installable (PWA):** add it to the home screen on Android or iPhone, or install it from Chrome on a computer. The app shell opens from cache; tasks always come from the API.
-- **Small icon animations:** the sun turns, the trash can shakes, the arrow nudges, on hover or keyboard focus. All of them switch off with "reduce motion".
+- **Small icon animations:** an icon grows a little when its button is hovered or focused. It switches off with "reduce motion".
 
 ![Landing page](docs/screenshots/landing.png)
 
@@ -160,7 +160,8 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 
 **Landing page and motion (December 16)**
 - I asked for a landing page that a junior would not make, animated icons and a real logo. The logo is a check mark whose long stroke turns into an arrow: done, and on to the next one.
-- The hero is not a video or a screenshot. It is a small HTML copy of the app that plays the main loop, so it stays sharp and follows dark mode.
+- The hero is not a video or a screenshot. It is a small HTML copy of the app that plays the main loop once and stops, with a Replay button, so it stays sharp and follows dark mode.
+- A design review by another model (Grok, with measurements from a Codex designer) scored the first landing 8 of 12. The 10 blocking notes are applied: the hero no longer loops, entrances are 400 ms, nothing moves with "reduce motion", animations use only transform and opacity, every tap target on a phone is 44 px, and the title says what the app does instead of a gradient slogan.
 - The animation library only loads on the landing page. Signed-in users never download it.
 - The tour video is React code too ([video/](video/), Remotion), built from the real screenshots, so it can be redone after any change.
 
