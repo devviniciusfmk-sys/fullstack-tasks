@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/motion.css";
+import "./styles/landing.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root not found.");
