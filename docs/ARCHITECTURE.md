@@ -4,14 +4,36 @@
 
 ```mermaid
 flowchart LR
-    Browser["Browser"] --> Web["React + Vite<br/>apps/web"]
-    Web -->|"GET, POST, PATCH, DELETE<br/>/api/tasks + Bearer token"| API["Express<br/>apps/api"]
+    Browser["Browser"] --> Web["React 19 + Vite 8<br/>apps/web"]
+    Web -->|"GET, POST, PATCH, DELETE<br/>/api/tasks + Bearer token"| API["Express 5<br/>apps/api"]
     API --> Auth["requireAuth<br/>auth.ts"]
     Auth --> Router["tasksRouter<br/>routes/tasks.ts"]
     Router --> Store["TaskStore + UserStore<br/>store.ts / users.ts"]
     Store --> PG["PgTaskStore / PgUserStore<br/>PostgreSQL 16"]
     Store --> Mem["MemoryTaskStore / MemoryUserStore<br/>in-memory"]
 ```
+
+Two npm workspaces in one repo: `apps/web` (the React app) and `apps/api` (the Express API). They share nothing at build time; they only talk over HTTP.
+
+## Frontend
+
+```mermaid
+flowchart TB
+    App["App.tsx<br/>login or workspace"] --> Auth["AuthScreen"]
+    App --> WS["Workspace.tsx<br/>layout + view state"]
+    WS --> Hook["useTasks()<br/>tasks, stats, trash, undo<br/>every change → API → reload"]
+    WS --> Keys["useShortcuts()<br/>⌘K, N, /, F, D"]
+    WS --> Views["views.ts (pure)<br/>groupTasks · viewCounts"]
+    WS --> UI["Sidebar · Composer · TaskList<br/>NextTaskCard · StatsBar · Chart<br/>CommandPalette · FocusTimer"]
+```
+
+- **`App.tsx`** only decides between the login page and the workspace, and owns the saved login.
+- **`Workspace.tsx`** owns the screen state: the current view, the priority filter, the sort order, the command menu, the mobile drawer and the focus timer.
+- **`hooks/useTasks.ts`** owns the data. It loads all tasks in one request, plus the 14-day stats. Every change calls the API and then reloads, so the screen always shows what the server has. Status changes (checkbox, Start, Done) are optimistic: the row flips at once, and a failed request reloads the real state.
+- **`views.ts`** is pure: given the tasks, a view and today's date, it returns the groups to show (Overdue, Today, Next 7 days, Later, No date) and the counts for the sidebar. Only top-level tasks are grouped; subtasks render under their parent.
+- **`nextTask.ts`** is the "Up next" rule: highest priority first, then a task already in progress, then the oldest. It also returns the reason in plain words.
+- **Styles** are plain CSS: `styles/tokens.css` (colors, fonts, radius, shadows for light and dark) and `styles/app.css`. The theme is set on `<html data-theme>` by a tiny script in `index.html` before React loads, so dark mode never flashes white.
+- **Layout:** three columns on desktop (sidebar, list, insights rail). Under 1180px the rail hides and "Up next" moves above the list. Under 760px the sidebar becomes a slide-in drawer.
 
 ## Authentication
 
@@ -25,12 +47,14 @@ flowchart LR
 ## Request flow
 
 1. The browser loads the React app from Vite on port 5173.
-2. If there is no saved login, `App.tsx` shows the login/register form (`AuthForm.tsx`). On success the token and email are saved in `localStorage`.
-3. `App.tsx` calls `fetchTasks` in `apps/web/src/api.ts`, which builds the query string (`status`, `priority`, `q`), adds the Bearer token, and fetches `${VITE_API_URL}/api/tasks`. The default is `http://localhost:3001`. The search input waits 300 ms after the last keystroke before searching, so typing does not fire a request per key.
+2. If there is no saved login, `App.tsx` shows `AuthScreen` (login, sign up, or the one-click demo). On success the token and email are saved in `localStorage`.
+3. `useTasks` calls `fetchTasks` and `fetchTaskStats` in `apps/web/src/api.ts`, which add the Bearer token and fetch `${VITE_API_URL}/api/tasks`. The default is `http://localhost:3001`. Search and filters run in the browser on the loaded list.
 4. Express (`app.ts`) parses JSON, allows CORS, answers `GET /health`, mounts the auth router at `/api/auth`, and mounts the tasks router at `/api/tasks` behind `requireAuth`.
 5. `routes/tasks.ts` validates the input: a title is required on create, titles are limited to 200 characters and descriptions to 2000, status must be `todo`, `in_progress` or `done`, priority must be `low`, `medium` or `high`. Bad input gets 400 with an error message, unknown id gets 404. The form enforces the same limits with `maxlength`.
 6. The router calls the store with the logged-in user's id. The store is the only place that talks to Postgres or memory.
 7. The response is JSON: one task, or a list of tasks ordered by id, newest first.
+8. Marking a repeating task done creates the next one with the due date moved forward (`repeat.ts`: daily, weekly, or monthly, clamped to the end of the month).
+9. Delete is soft: it sets `deleted_at`, so the task (and its subtasks) can come back from the Trash with the same id. "Delete forever" removes the row.
 
 ## The store layer
 
@@ -45,7 +69,7 @@ flowchart LR
 - `apps/api/src/migrations/001_create_tasks.sql` creates the `tasks` table: `id`, `title`, `description`, `status` (`todo`, `in_progress`, `done`), `priority` (`low`, `medium`, `high`), `created_at`, `updated_at`.
 - `apps/api/src/migrations/002_add_users.sql` creates the `users` table (`id`, `email` unique, `password_hash`, `created_at`) and adds `user_id` to `tasks`, with a foreign key to `users(id)` and an index on `user_id`. Tasks created before this migration have `user_id` NULL and belong to nobody.
 - The same SQL lives in `migration.ts` as `MIGRATIONS`, so the compiled API can run it without copying `.sql` files. If you change one, change the other.
-- On startup with `DATABASE_URL`, `index.ts` applies both migrations in order. `npm run migrate` (in `apps/api`) runs them on their own.
+- On startup with `DATABASE_URL`, `index.ts` applies all migrations (001 to 008) in order. Each one is idempotent, so running them again is safe. `npm run migrate` (in `apps/api`) runs them on their own.
 - There is no auto-seed any more: tasks belong to an account, so a new account starts empty. `npm run seed` with `SEED_USER_EMAIL` loads the starter tasks (`seed-data.ts`, three tasks) into that existing account, only when its list is empty.
 
 ## Live demo
@@ -54,7 +78,7 @@ Live: the frontend runs on Vercel and the API plus Postgres on Render, with `DAT
 
 ## Testing
 
-- API: Vitest + Supertest, 13 tests against the in-memory stores: health check, 401 without a token, 401 with a bad token, create and list, mark done and filter by status, per-user isolation (a second user lists nothing and gets 404 on the first user's task), empty title returns 400, title/description length limits return 400, unknown id returns 404. Auth: 4 tests — register returns a token without the password hash, duplicate email returns 409, bad email and short password return 400, login works with the right password and returns 401 for a wrong password or an unknown email.
-- Frontend: Vitest + Testing Library, 10 tests: 7 for the next-task rule (including the case that caught the old dead reason branch: a single high-priority task among low ones must say "Highest priority unfinished task") and 3 for the task list (rendering, checkbox callback, empty state).
-- Run them with `npm test` from the repo root. No database needed.
-- CI (`.github/workflows/ci.yml`) runs `npm ci`, `npm run typecheck` and `npm test` on every push and pull request to main.
+- **API** (`apps/api`, Vitest + Supertest): 45 tests against the in-memory stores (auth, validation, per-user isolation, trash and restore, repeating tasks, demo, stats) and 3 in `postgres.test.ts` against a real Postgres. Those 3 run only when `TEST_DATABASE_URL` is set; CI starts a Postgres 16 service for them, and they run the migrations twice to prove they are safe to repeat.
+- **Web** (`apps/web`, Vitest + Testing Library): 62 tests. The pure parts (`views.ts`, `nextTask.ts`, `dueDates.ts`, `stats.ts`, `focusTimer.ts`) are tested directly; the components (task list, composer, command menu, completed view, trash, chart) through the screen, the way a user uses them.
+- **End-to-end** (`e2e/`, Playwright): 4 flows on a desktop and a phone viewport, against the real API (in-memory) and the Vite dev server: sign up → add → finish, the command menu, the demo account, and an axe scan that fails on any serious or critical WCAG A/AA problem.
+- **CI** (`.github/workflows/ci.yml`), on every push to main and every pull request: lint (Biome) + typecheck + unit tests + build, API tests on Postgres, end-to-end, and the docs check (`scripts/check_docs.sh`).
