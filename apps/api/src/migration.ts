@@ -90,6 +90,25 @@ const MIGRATION_008 = `
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 `;
 
+/**
+ * The same SQL as migrations/009_add_access_tokens.sql. Personal access
+ * tokens let an AI agent (through the MCP server) use the API without the
+ * user's password. Only a SHA-256 hash of each token is stored; the plain
+ * token is shown once, when it is created.
+ */
+const MIGRATION_009 = `
+CREATE TABLE IF NOT EXISTS access_tokens (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  prefix TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS access_tokens_user_id_idx ON access_tokens (user_id);
+`;
+
 export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "001_create_tasks", sql: MIGRATION_001 },
   { name: "002_add_users", sql: MIGRATION_002 },
@@ -99,6 +118,7 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "006_add_display_name", sql: MIGRATION_006 },
   { name: "007_add_completed_at", sql: MIGRATION_007 },
   { name: "008_add_deleted_at", sql: MIGRATION_008 },
+  { name: "009_add_access_tokens", sql: MIGRATION_009 },
 ];
 
 /** Runs every migration in order. Safe to run twice: each one is idempotent. */

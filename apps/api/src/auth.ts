@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { hashToken, TOKEN_PREFIX, type TokenStore } from "./tokens.js";
 
 /** A request that passed requireAuth. The user id comes from the JWT. */
 export interface AuthedRequest extends Request {
@@ -31,16 +32,33 @@ export function signToken(userId: number, email: string, secret: string): string
   return jwt.sign({ sub: userId, email }, secret, { expiresIn: "7d" });
 }
 
-/** Rejects requests without a valid Bearer token with 401. */
-export function requireAuth(secret: string) {
-  return (req: Request, res: Response, next: NextFunction): void => {
+/**
+ * Rejects requests without a valid Bearer token with 401. With a token
+ * store it also accepts personal access tokens ("nxt_..."), which is how
+ * the MCP server calls the API. Routes that manage tokens leave the store
+ * out on purpose: an access token can use tasks, but it cannot mint more
+ * tokens.
+ */
+export function requireAuth(secret: string, tokens?: TokenStore) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const header = req.headers.authorization;
     if (!header?.startsWith("Bearer ")) {
       res.status(401).json({ error: "Please log in." });
       return;
     }
+    const raw = header.slice("Bearer ".length);
+    if (tokens && raw.startsWith(TOKEN_PREFIX)) {
+      const userId = await tokens.useToken(hashToken(raw));
+      if (userId === null) {
+        res.status(401).json({ error: "This access token is not valid. Create a new one." });
+        return;
+      }
+      (req as AuthedRequest).userId = userId;
+      next();
+      return;
+    }
     try {
-      const payload = jwt.verify(header.slice("Bearer ".length), secret) as { sub: unknown };
+      const payload = jwt.verify(raw, secret) as { sub: unknown };
       const userId = Number(payload.sub);
       if (!Number.isInteger(userId) || userId <= 0) throw new Error("Invalid token subject.");
       (req as AuthedRequest).userId = userId;

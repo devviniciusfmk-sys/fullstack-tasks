@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { applyMigrations } from "./migration.js";
 import { PgTaskStore } from "./store.js";
+import { PgTokenStore } from "./tokens.js";
 import { PgUserStore } from "./users.js";
 
 // The other API tests use the in-memory stores. This file runs the same
@@ -21,7 +22,12 @@ describe.skipIf(!url)("API on Postgres", () => {
     await applyMigrations(pool);
     // Running the migrations twice must be safe (the API runs them on every start).
     await applyMigrations(pool);
-    app = createApp(new PgTaskStore(pool), new PgUserStore(pool), "test-secret");
+    app = createApp(
+      new PgTaskStore(pool),
+      new PgUserStore(pool),
+      "test-secret",
+      new PgTokenStore(pool),
+    );
   });
 
   afterAll(async () => {
@@ -104,5 +110,26 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(list.body).toHaveLength(0);
     const read = await request(app).get(`/api/tasks/${created.body.id}`).set(bearer(stranger));
     expect(read.status).toBe(404);
+  });
+
+  it("stores access tokens as hashes and revokes them", async () => {
+    const jwt = await newUser();
+    const created = await request(app)
+      .post("/api/auth/tokens")
+      .set(bearer(jwt))
+      .send({ name: "Claude Desktop" });
+    expect(created.status).toBe(201);
+
+    const { rows } = await pool.query("SELECT token_hash FROM access_tokens WHERE id = $1", [
+      created.body.id,
+    ]);
+    expect(rows[0].token_hash).not.toBe(created.body.token);
+
+    const viaToken = await request(app).get("/api/tasks").set(bearer(created.body.token));
+    expect(viaToken.status).toBe(200);
+
+    await request(app).delete(`/api/auth/tokens/${created.body.id}`).set(bearer(jwt));
+    const revoked = await request(app).get("/api/tasks").set(bearer(created.body.token));
+    expect(revoked.status).toBe(401);
   });
 });
