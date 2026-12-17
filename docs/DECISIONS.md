@@ -109,3 +109,9 @@ Format: context → decision → cost.
 - **Cost:** No "play my liked songs" or control from NextUp's buttons. A new app on the Spotify Web API stays in development mode (5 users) until Spotify approves it, and playback control needs Premium, so that path does not fit a public demo. Without a Spotify login in the browser the embed plays 30-second previews. The sandbox may block a Spotify feature I did not test from my build machine (its network blocks Spotify); the preview deploy is where real playback gets checked.
 - **Decided by:** Claude Code, asked for by Vinicius
 
+## D16 · Voice on the server with Groq Whisper, only as a fallback (2026-12-16)
+
+- **Context:** Voice used only the browser's speech engine. Firefox has none, and it is unreliable in some installed PWAs, so the mic was missing there. Vinicius asked if a Groq key would make voice better.
+- **Decision:** Keep the browser engine first: it is free, it shows the words while you talk and the audio never touches my server. Only where it is missing, the app records up to 15 seconds and `POST /api/tasks/from-voice` sends the clip to Groq (`whisper-large-v3-turbo`). The API checks the first bytes of the clip (WebM, Ogg, MP4, WAV) before it uses the daily limit (30 clips per account, in memory), returns only the text and stores nothing. Without `GROQ_API_KEY` the route answers 503 and `/api/features` tells the app to hide the mic. The key lives only in the Render dashboard.
+- **Cost:** In those browsers the text shows only after you stop talking, not live. The clip goes to Groq. Groq's free plan has its own hourly and daily limits; past them the user sees "busy, try again". The daily count resets when the free API restarts. My build machine cannot reach Groq, so tests stub the call.
+- **Decided by:** Vinicius (card "Sim, os dois juntos"), built by Claude Code
