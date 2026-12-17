@@ -26,6 +26,7 @@ const tasks: Task[] = [
     updatedAt: "2026-12-10T00:00:00.000Z",
     completedAt: null,
     deletedAt: null,
+    area: null,
   },
   {
     id: 2,
@@ -40,6 +41,7 @@ const tasks: Task[] = [
     updatedAt: "2026-12-10T00:00:00.000Z",
     completedAt: null,
     deletedAt: null,
+    area: null,
   },
   {
     id: 3,
@@ -54,6 +56,7 @@ const tasks: Task[] = [
     updatedAt: "2026-12-10T00:00:00.000Z",
     completedAt: null,
     deletedAt: null,
+    area: null,
   },
 ];
 

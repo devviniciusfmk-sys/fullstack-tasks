@@ -51,6 +51,7 @@ export function demoTasks(today = new Date().toISOString().slice(0, 10)): TaskIn
       status: "in_progress",
       priority: "high",
       dueDate: day(0),
+      area: "home",
     },
     {
       title: "Finish the portfolio README",
@@ -58,6 +59,7 @@ export function demoTasks(today = new Date().toISOString().slice(0, 10)): TaskIn
       status: "todo",
       priority: "high",
       dueDate: day(-1),
+      area: "work",
     },
     {
       title: "Book the dentist appointment",
@@ -65,6 +67,7 @@ export function demoTasks(today = new Date().toISOString().slice(0, 10)): TaskIn
       status: "todo",
       priority: "medium",
       dueDate: day(1),
+      area: "health",
     },
     {
       title: "Read chapter 4 of the TypeScript book",
@@ -72,6 +75,7 @@ export function demoTasks(today = new Date().toISOString().slice(0, 10)): TaskIn
       status: "todo",
       priority: "low",
       dueDate: day(3),
+      area: "learning",
     },
     {
       title: "Water the plants",
@@ -79,6 +83,7 @@ export function demoTasks(today = new Date().toISOString().slice(0, 10)): TaskIn
       status: "done",
       priority: "medium",
       dueDate: day(-2),
+      area: "home",
     },
   ];
 }

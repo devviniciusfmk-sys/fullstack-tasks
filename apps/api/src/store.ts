@@ -7,7 +7,7 @@ import {
   type ProductivityStats,
   type StatsOptions,
 } from "./productivity.js";
-import type { RepeatRule, Task, TaskInput, TaskPriority, TaskStatus } from "./types.js";
+import type { RepeatRule, Task, TaskArea, TaskInput, TaskPriority, TaskStatus } from "./types.js";
 
 export type { ProductivityStats, StatsOptions } from "./productivity.js";
 
@@ -81,6 +81,7 @@ export class MemoryTaskStore implements TaskStore {
       dueDate: input.dueDate ?? null,
       parentId: input.parentId ?? null,
       repeat: input.repeat ?? "none",
+      area: input.area ?? null,
       createdAt: now,
       updatedAt: now,
       // A task created already done counts as completed now.
@@ -102,6 +103,7 @@ export class MemoryTaskStore implements TaskStore {
     if (input.dueDate !== undefined) task.dueDate = input.dueDate;
     if (input.parentId !== undefined) task.parentId = input.parentId;
     if (input.repeat !== undefined) task.repeat = input.repeat;
+    if (input.area !== undefined) task.area = input.area;
     // completed_at follows the status: set when the task becomes done,
     // cleared when it leaves done, untouched on any other edit.
     if (task.status === "done" && !wasDone) {
@@ -213,6 +215,7 @@ function rowToTask(row: Record<string, unknown>): Task {
     dueDate,
     parentId: (row.parent_id as number | null) ?? null,
     repeat: (row.repeat as RepeatRule) ?? "none",
+    area: (row.area as TaskArea | null) ?? null,
     createdAt: (row.created_at as Date).toISOString(),
     updatedAt: (row.updated_at as Date).toISOString(),
     completedAt,
@@ -221,7 +224,7 @@ function rowToTask(row: Record<string, unknown>): Task {
 }
 
 const TASK_COLUMNS =
-  "id, title, description, status, priority, due_date, parent_id, repeat, created_at, updated_at, completed_at, deleted_at";
+  "id, title, description, status, priority, due_date, parent_id, repeat, area, created_at, updated_at, completed_at, deleted_at";
 
 /** PostgreSQL store. Plain SQL, no ORM. Tables are created by migrations 001 and 002. */
 export class PgTaskStore implements TaskStore {
@@ -260,8 +263,8 @@ export class PgTaskStore implements TaskStore {
 
   async create(userId: number, input: TaskInput): Promise<Task> {
     const { rows } = await this.pool.query(
-      `INSERT INTO tasks (user_id, title, description, status, priority, due_date, parent_id, repeat, completed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CASE WHEN $4 = 'done' THEN now() ELSE NULL END)
+      `INSERT INTO tasks (user_id, title, description, status, priority, due_date, parent_id, repeat, area, completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $4 = 'done' THEN now() ELSE NULL END)
        RETURNING ${TASK_COLUMNS}`,
       [
         userId,
@@ -272,6 +275,7 @@ export class PgTaskStore implements TaskStore {
         input.dueDate ?? null,
         input.parentId ?? null,
         input.repeat ?? "none",
+        input.area ?? null,
       ],
     );
     return rowToTask(rows[0]);
@@ -292,8 +296,8 @@ export class PgTaskStore implements TaskStore {
     const { rows } = await this.pool.query(
       `UPDATE tasks
        SET title = $1, description = $2, status = $3, priority = $4, due_date = $5,
-           parent_id = $6, repeat = $7, completed_at = $8, updated_at = now()
-       WHERE id = $9 AND user_id = $10
+           parent_id = $6, repeat = $7, area = $8, completed_at = $9, updated_at = now()
+       WHERE id = $10 AND user_id = $11
        RETURNING ${TASK_COLUMNS}`,
       [
         input.title ?? current.title,
@@ -303,6 +307,7 @@ export class PgTaskStore implements TaskStore {
         input.dueDate !== undefined ? input.dueDate : current.dueDate,
         input.parentId !== undefined ? input.parentId : current.parentId,
         input.repeat !== undefined ? input.repeat : current.repeat,
+        input.area !== undefined ? input.area : current.area,
         completedAt,
         id,
         userId,

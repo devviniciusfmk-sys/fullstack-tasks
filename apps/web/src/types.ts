@@ -1,6 +1,7 @@
 export type TaskStatus = "todo" | "in_progress" | "done";
 export type TaskPriority = "low" | "medium" | "high";
 export type RepeatRule = "none" | "daily" | "weekly" | "monthly";
+export type TaskArea = "work" | "personal" | "health" | "home" | "money" | "learning";
 
 export interface Task {
   id: number;
@@ -11,6 +12,8 @@ export interface Task {
   dueDate: string | null;
   parentId: number | null;
   repeat: RepeatRule;
+  /** Life area the user picked, or null. */
+  area: TaskArea | null;
   createdAt: string;
   updatedAt: string;
   /** When the task was finished (ISO timestamp), or null while unfinished. */
@@ -56,4 +59,15 @@ export const REPEAT_LABELS: Record<RepeatRule, string> = {
   daily: "Repeats daily",
   weekly: "Repeats weekly",
   monthly: "Repeats monthly",
+};
+
+export const AREAS: TaskArea[] = ["work", "personal", "health", "home", "money", "learning"];
+
+export const AREA_LABELS: Record<TaskArea, string> = {
+  work: "Work",
+  personal: "Personal",
+  health: "Health",
+  home: "Home",
+  money: "Money",
+  learning: "Learning",
 };

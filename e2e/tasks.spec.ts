@@ -105,8 +105,14 @@ test("a photo becomes task drafts that the user reviews before saving", async ({
     route.fulfill({
       json: {
         drafts: [
-          { title: "Dentist appointment", dueDate: null, priority: "high", notes: "14:30" },
-          { title: "Bring the X-ray", dueDate: null, priority: "medium", notes: null },
+          {
+            title: "Dentist appointment",
+            dueDate: null,
+            priority: "high",
+            notes: "14:30",
+            area: "health",
+          },
+          { title: "Bring the X-ray", dueDate: null, priority: "medium", notes: null, area: null },
         ],
       },
     }),
@@ -127,7 +133,10 @@ test("a photo becomes task drafts that the user reviews before saving", async ({
   await expect(dialog).toBeHidden();
   // Undated tasks are not in Today; the empty state links to All tasks.
   await page.getByRole("button", { name: "Open All tasks" }).click();
-  await expect(page.locator(".task", { hasText: "Dentist appointment" })).toBeVisible();
+  const dentist = page.locator(".task", { hasText: "Dentist appointment" });
+  await expect(dentist).toBeVisible();
+  // The area the model suggested was kept when the draft was ticked.
+  await expect(dentist.getByText("Health")).toBeVisible();
   await expect(page.locator(".task", { hasText: "Bring the X-ray" })).toHaveCount(0);
 });
 
@@ -150,6 +159,53 @@ test("landing, login and workspace have no serious accessibility problems", asyn
   await register(page);
   const app = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(app.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual(
+    [],
+  );
+});
+
+test("a new account can switch Next 7 days to the grid", async ({ page }) => {
+  await register(page);
+  const nav = page.getByRole("navigation", { name: "Views" });
+  if (await nav.isVisible()) {
+    await nav.getByRole("button", { name: "Next 7 days" }).click();
+  } else {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("button", { name: "Next 7 days" })
+      .click();
+  }
+  await page.getByRole("button", { name: "Grid" }).click();
+  await expect(page.getByRole("region", { name: /^Week of/ })).toBeVisible();
+});
+
+test("a suggested area is saved on tap, and Next 7 days shows as a grid", async ({
+  page,
+  isMobile,
+}) => {
+  await register(page);
+  await page.getByLabel("Task title").click();
+  await page.getByLabel("Task title").fill("Pay the rent");
+  await page.getByRole("button", { name: "Use the suggested area: Money" }).click();
+  await page.getByRole("button", { name: "Tomorrow" }).click();
+  await page.getByLabel("Task title").press("Enter");
+
+  await page.getByRole("button", { name: "Open All tasks" }).click();
+  await expect(page.locator(".task", { hasText: "Pay the rent" }).getByText("Money")).toBeVisible();
+
+  if (isMobile) {
+    await page.getByRole("button", { name: "Search or run a command" }).click();
+  } else {
+    await page.keyboard.press("ControlOrMeta+k");
+  }
+  await page.getByRole("combobox", { name: "Search tasks or type a command" }).fill("Next 7");
+  await page.getByRole("option", { name: "Go to Next 7 days" }).click();
+  await page.getByRole("button", { name: "Grid" }).click();
+  const grid = page.getByRole("region", { name: /^Week of/ });
+  await expect(grid.getByRole("listitem", { name: /: 1 task$/ })).toContainText("Pay the rent");
+
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(axe.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual(
     [],
   );
 });

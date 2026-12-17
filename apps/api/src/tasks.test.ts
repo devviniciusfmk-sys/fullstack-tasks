@@ -443,4 +443,32 @@ describe("fullstack-tasks API", () => {
       404,
     );
   });
+
+  it("keeps an optional area, refuses unknown ones and carries it to the next repeat", async () => {
+    const { app, token } = await authedApp();
+    const plain = await request(app).post("/api/tasks").set(auth(token)).send({ title: "Plain" });
+    expect(plain.body.area).toBeNull();
+    const bad = await request(app)
+      .post("/api/tasks")
+      .set(auth(token))
+      .send({ title: "Taxes", area: "taxes" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error).toMatch(/area must be one of work/);
+    const gym = await request(app)
+      .post("/api/tasks")
+      .set(auth(token))
+      .send({ title: "Gym", area: "health", repeat: "daily", dueDate: "2026-12-17" });
+    expect(gym.body.area).toBe("health");
+    const badPatch = await request(app)
+      .patch(`/api/tasks/${gym.body.id}`)
+      .set(auth(token))
+      .send({ area: 3 });
+    expect(badPatch.status).toBe(400);
+    await request(app).patch(`/api/tasks/${gym.body.id}`).set(auth(token)).send({ status: "done" });
+    const list = await request(app).get("/api/tasks").set(auth(token));
+    const next = list.body.find(
+      (t: { title: string; status: string }) => t.title === "Gym" && t.status === "todo",
+    );
+    expect(next.area).toBe("health");
+  });
 });

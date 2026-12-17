@@ -21,6 +21,7 @@ function task(id: number, extra: Partial<Task> = {}): Task {
     updatedAt: "2026-12-16T10:00:00.000Z",
     completedAt: null,
     deletedAt: null,
+    area: null,
     ...extra,
   };
 }
@@ -51,6 +52,7 @@ describe("useTasks", () => {
         priority: "medium",
         dueDate: null,
         repeat: "none",
+        area: null,
       });
     });
 

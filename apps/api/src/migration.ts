@@ -124,6 +124,15 @@ CREATE TABLE IF NOT EXISTS usage_counts (
 );
 `;
 
+/**
+ * The same SQL as migrations/011_add_area.sql. An optional life area per
+ * task (work, health, ...). The API checks the value; the column stays
+ * plain text so adding an area later needs no migration.
+ */
+const MIGRATION_011 = `
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS area TEXT;
+`;
+
 export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "001_create_tasks", sql: MIGRATION_001 },
   { name: "002_add_users", sql: MIGRATION_002 },
@@ -135,6 +144,7 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "008_add_deleted_at", sql: MIGRATION_008 },
   { name: "009_add_access_tokens", sql: MIGRATION_009 },
   { name: "010_add_usage_counts", sql: MIGRATION_010 },
+  { name: "011_add_area", sql: MIGRATION_011 },
 ];
 
 /** Runs every migration in order. Safe to run twice: each one is idempotent. */

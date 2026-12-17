@@ -1,8 +1,18 @@
-import { Calendar, ListChecks, ListPlus, Pause, Pencil, Play, Repeat, Timer } from "lucide-react";
+import {
+  Calendar,
+  ListChecks,
+  ListPlus,
+  Pause,
+  Pencil,
+  Play,
+  Repeat,
+  Tag,
+  Timer,
+} from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useState } from "react";
 import { dueDateLabel, isDueToday, isOverdue } from "../dueDates";
-import type { RepeatRule, Task, TaskStatus } from "../types";
-import { PRIORITY_LABELS, REPEAT_LABELS } from "../types";
+import type { RepeatRule, Task, TaskArea, TaskStatus } from "../types";
+import { AREA_LABELS, AREAS, PRIORITY_LABELS, REPEAT_LABELS } from "../types";
 import type { TaskGroup } from "../views";
 import { DeleteButton } from "./DeleteButton";
 import { DueDateChips } from "./DueDateChips";
@@ -12,6 +22,7 @@ export interface TaskEditInput {
   description: string | null;
   dueDate: string | null;
   repeat: RepeatRule;
+  area: TaskArea | null;
 }
 
 export interface TaskActions {
@@ -46,6 +57,7 @@ function EditTaskForm({
   const [description, setDescription] = useState(task.description ?? "");
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
   const [repeat, setRepeat] = useState<RepeatRule>(task.repeat);
+  const [area, setArea] = useState<TaskArea | null>(task.area);
   const [error, setError] = useState("");
 
   function handleSubmit(event: FormEvent): void {
@@ -59,6 +71,7 @@ function EditTaskForm({
       description: description.trim() || null,
       dueDate: dueDate || null,
       repeat,
+      area,
     });
   }
 
@@ -116,6 +129,22 @@ function EditTaskForm({
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
             <option value="monthly">Monthly</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={`edit-area-${task.id}`}>Area</label>
+          <select
+            className="input"
+            id={`edit-area-${task.id}`}
+            value={area ?? ""}
+            onChange={(e) => setArea((e.target.value || null) as TaskArea | null)}
+          >
+            <option value="">No area</option>
+            {AREAS.map((a) => (
+              <option key={a} value={a}>
+                {AREA_LABELS[a]}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -231,12 +260,18 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
           <span className="sr-only">, {PRIORITY_LABELS[task.priority]} priority</span>
         </p>
         {task.description ? <p className="task-desc">{task.description}</p> : null}
-        {label || task.repeat !== "none" || subtasks.length > 0 || focusCount > 0 ? (
+        {label || task.area || task.repeat !== "none" || subtasks.length > 0 || focusCount > 0 ? (
           <div className="meta">
             {label ? (
               <span className={tone}>
                 <Calendar className="i i-xs" aria-hidden="true" />
                 {label}
+              </span>
+            ) : null}
+            {task.area ? (
+              <span className={`area area-${task.area}`}>
+                <Tag className="i i-xs" aria-hidden="true" />
+                {AREA_LABELS[task.area]}
               </span>
             ) : null}
             {task.repeat !== "none" ? (

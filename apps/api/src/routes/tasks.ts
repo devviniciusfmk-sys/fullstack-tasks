@@ -5,7 +5,9 @@ import { advanceDueDate } from "../repeat.js";
 import { seedTasks } from "../seed-data.js";
 import type { TaskStore } from "../store.js";
 import {
+  AREAS,
   DESCRIPTION_MAX_LENGTH,
+  isArea,
   isDueDate,
   isPriority,
   isRepeatRule,
@@ -13,6 +15,8 @@ import {
   type TaskInput,
   TITLE_MAX_LENGTH,
 } from "../types.js";
+
+const AREA_ERROR = `area must be one of ${AREAS.join(", ")}, or null.`;
 
 function parseParentId(value: unknown): { parentId?: number | null; error?: string } {
   if (value === undefined) return {};
@@ -69,6 +73,7 @@ function parseInput(body: unknown): { input?: TaskInput; error?: string } {
   if (b.repeat !== undefined && !isRepeatRule(b.repeat)) {
     return { error: "repeat must be none, daily, weekly or monthly." };
   }
+  if (b.area !== undefined && !isArea(b.area)) return { error: AREA_ERROR };
   return {
     input: {
       title: b.title.trim(),
@@ -78,6 +83,7 @@ function parseInput(body: unknown): { input?: TaskInput; error?: string } {
       dueDate: (b.dueDate as string | null) ?? null,
       parentId,
       repeat: b.repeat as TaskInput["repeat"],
+      area: (b.area as TaskInput["area"]) ?? null,
     },
   };
 }
@@ -120,6 +126,10 @@ function parsePatch(body: unknown): { input?: Partial<TaskInput>; error?: string
   if (b.repeat !== undefined) {
     if (!isRepeatRule(b.repeat)) return { error: "repeat must be none, daily, weekly or monthly." };
     input.repeat = b.repeat;
+  }
+  if (b.area !== undefined) {
+    if (!isArea(b.area)) return { error: AREA_ERROR };
+    input.area = b.area;
   }
   return { input };
 }
@@ -260,6 +270,7 @@ export function tasksRouter(store: TaskStore): Router {
           dueDate: nextDue,
           parentId: task.parentId,
           repeat: task.repeat,
+          area: task.area,
         });
       }
     }

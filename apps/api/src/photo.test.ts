@@ -123,15 +123,40 @@ describe("photo helpers", () => {
   it("cleans what the model returns", () => {
     const drafts = cleanDrafts({
       tasks: [
-        { title: "  Pay the water bill ", dueDate: "2026-02-30", priority: "urgent", notes: " " },
+        {
+          title: "  Pay the water bill ",
+          dueDate: "2026-02-30",
+          priority: "urgent",
+          notes: " ",
+          area: "money",
+        },
         { title: "", dueDate: null, priority: "low", notes: null },
         "not an object",
-        { title: "Call Ana", dueDate: "2026-12-20", priority: "low", notes: "about the lease" },
+        {
+          title: "Call Ana",
+          dueDate: "2026-12-20",
+          priority: "low",
+          notes: "about the lease",
+          area: "taxes",
+        },
       ],
     });
     expect(drafts).toEqual([
-      { title: "Pay the water bill", dueDate: null, priority: "medium", notes: null },
-      { title: "Call Ana", dueDate: "2026-12-20", priority: "low", notes: "about the lease" },
+      {
+        title: "Pay the water bill",
+        dueDate: null,
+        priority: "medium",
+        notes: null,
+        area: "money",
+      },
+      // An area outside the list becomes null, not an error.
+      {
+        title: "Call Ana",
+        dueDate: "2026-12-20",
+        priority: "low",
+        notes: "about the lease",
+        area: null,
+      },
     ]);
     expect(cleanDrafts(null)).toEqual([]);
   });

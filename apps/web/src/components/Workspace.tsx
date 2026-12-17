@@ -4,8 +4,10 @@ import {
   CalendarRange,
   CircleCheck,
   ClockAlert,
+  Columns3,
   Eraser,
   Inbox,
+  List,
   ListFilter,
   LogOut,
   Menu,
@@ -40,8 +42,11 @@ import { ProductivityChart } from "./ProductivityChart";
 import { StatsBar } from "./StatsBar";
 import { TaskList } from "./TaskList";
 import { TrashView } from "./TrashView";
+import { WeekGrid } from "./WeekGrid";
 
 const DEMO_EMAIL = "demo@fullstack-tasks.app";
+
+const WEEK_LAYOUT_KEY = "nextup-week-layout";
 
 const EMPTY_TEXT: Record<View, string> = {
   all: "Nothing to do. Add a task above.",
@@ -92,6 +97,22 @@ export function Workspace({
   const [view, setView] = useState<View>("today");
   const [priority, setPriority] = useState<TaskPriority | "">("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("priority");
+  // "Next 7 days" as a list or as a grid of day columns. Remembered.
+  const [weekLayout, setWeekLayout] = useState<"list" | "grid">(() => {
+    try {
+      return localStorage.getItem(WEEK_LAYOUT_KEY) === "grid" ? "grid" : "list";
+    } catch {
+      return "list";
+    }
+  });
+  const chooseWeekLayout = useCallback((layout: "list" | "grid") => {
+    setWeekLayout(layout);
+    try {
+      localStorage.setItem(WEEK_LAYOUT_KEY, layout);
+    } catch {
+      // Private mode: the choice just is not remembered.
+    }
+  }, []);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<number | null>(null);
@@ -282,6 +303,17 @@ export function Workspace({
         </div>
       );
     }
+    if (view === "week" && weekLayout === "grid") {
+      return (
+        <WeekGrid
+          tasks={tasks}
+          today={today}
+          overdueCount={counts.overdue}
+          onToggleDone={data.toggleDone}
+          onShowOverdue={() => setView("overdue")}
+        />
+      );
+    }
     if (groups.length === 0) {
       return (
         <div className="empty">
@@ -357,7 +389,7 @@ export function Workspace({
       </header>
 
       <main className="main" id="main">
-        <div className="main-inner">
+        <div className={`main-inner${view === "week" && weekLayout === "grid" ? " is-wide" : ""}`}>
           <div className="view-head">
             <div className="view-title">
               <h1>{VIEW_TITLES[view]}</h1>
@@ -371,35 +403,60 @@ export function Workspace({
                 ) : null}
               </p>
             </div>
-            {isTaskView && tasks.length > 0 ? (
+            {isTaskView && (tasks.length > 0 || view === "week") ? (
               <div className="view-tools">
-                <label className="select-ghost">
-                  <ListFilter className="i i-sm ia-drop" aria-hidden="true" />
-                  <span className="sr-only">Priority</span>
-                  <select
-                    id="priority-filter"
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value as TaskPriority | "")}
-                  >
-                    <option value="">Any priority</option>
-                    <option value="high">High priority</option>
-                    <option value="medium">Medium priority</option>
-                    <option value="low">Low priority</option>
-                  </select>
-                </label>
-                <label className="select-ghost">
-                  <ArrowUpDown className="i i-sm ia-flip" aria-hidden="true" />
-                  <span className="sr-only">Sort by</span>
-                  <select
-                    id="sort-order"
-                    value={sortOrder}
-                    onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-                  >
-                    <option value="priority">Priority</option>
-                    <option value="dueDate">Due date</option>
-                    <option value="newest">Newest</option>
-                  </select>
-                </label>
+                {view === "week" ? (
+                  <fieldset className="seg">
+                    <legend className="sr-only">Layout</legend>
+                    <button
+                      type="button"
+                      aria-pressed={weekLayout === "list"}
+                      onClick={() => chooseWeekLayout("list")}
+                    >
+                      <List className="i i-sm" aria-hidden="true" />
+                      List
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={weekLayout === "grid"}
+                      onClick={() => chooseWeekLayout("grid")}
+                    >
+                      <Columns3 className="i i-sm" aria-hidden="true" />
+                      Grid
+                    </button>
+                  </fieldset>
+                ) : null}
+                {tasks.length === 0 || (view === "week" && weekLayout === "grid") ? null : (
+                  <>
+                    <label className="select-ghost">
+                      <ListFilter className="i i-sm ia-drop" aria-hidden="true" />
+                      <span className="sr-only">Priority</span>
+                      <select
+                        id="priority-filter"
+                        value={priority}
+                        onChange={(e) => setPriority(e.target.value as TaskPriority | "")}
+                      >
+                        <option value="">Any priority</option>
+                        <option value="high">High priority</option>
+                        <option value="medium">Medium priority</option>
+                        <option value="low">Low priority</option>
+                      </select>
+                    </label>
+                    <label className="select-ghost">
+                      <ArrowUpDown className="i i-sm ia-flip" aria-hidden="true" />
+                      <span className="sr-only">Sort by</span>
+                      <select
+                        id="sort-order"
+                        value={sortOrder}
+                        onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+                      >
+                        <option value="priority">Priority</option>
+                        <option value="dueDate">Due date</option>
+                        <option value="newest">Newest</option>
+                      </select>
+                    </label>
+                  </>
+                )}
               </div>
             ) : null}
             {view === "completed" && doneTasks.length > 0 ? (
@@ -467,6 +524,7 @@ export function Workspace({
             priority: "medium",
             dueDate: view === "today" ? today : null,
             repeat: "none",
+            area: null,
           })
         }
         onPickTask={pickTask}

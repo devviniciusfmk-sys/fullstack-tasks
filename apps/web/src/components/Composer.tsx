@@ -1,9 +1,10 @@
-import { CalendarDays, Camera, Mic, Plus, Repeat } from "lucide-react";
+import { CalendarDays, Camera, Mic, Plus, Repeat, Tag } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
+import { suggestArea } from "../areas";
 import { dateAfter, todayString } from "../dueDates";
 import { useSpeech } from "../hooks/useSpeech";
 import type { NewTaskInput } from "../hooks/useTasks";
-import type { RepeatRule, TaskPriority } from "../types";
+import { AREA_LABELS, AREAS, type RepeatRule, type TaskArea, type TaskPriority } from "../types";
 import { parseSpokenTask } from "../voiceTask";
 
 const PRIORITIES: TaskPriority[] = ["low", "medium", "high"];
@@ -47,6 +48,7 @@ export function Composer({
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [dueDate, setDueDate] = useState<string | null>(defaultDueDate);
   const [repeat, setRepeat] = useState<RepeatRule>("none");
+  const [area, setArea] = useState<TaskArea | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const today = todayString();
@@ -64,6 +66,9 @@ export function Composer({
     titleRef.current?.focus();
   }, onTranscribe);
 
+  // A suggestion only: shown while no area is picked, saved only when tapped.
+  const suggested = area === null && !speech.listening ? suggestArea(title) : null;
+
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
     // While the mic listens the field shows the spoken words, not the draft,
@@ -77,6 +82,7 @@ export function Composer({
         priority,
         dueDate,
         repeat,
+        area,
       });
       // Keep what the user typed when the server said no: the error banner
       // explains why, and pressing Enter again retries.
@@ -86,6 +92,7 @@ export function Composer({
       setPriority("medium");
       setDueDate(defaultDueDate);
       setRepeat("none");
+      setArea(null);
       // On phones the composer folds to one line when it loses focus. Fold
       // it now, so it does not shrink under the user's next tap on the list.
       if (window.matchMedia?.("(max-width: 760px)").matches) {
@@ -230,6 +237,36 @@ export function Composer({
           <Repeat className="i i-sm ia-spin" aria-hidden="true" />
           {REPEAT_NAMES[repeat]}
         </button>
+        <label className="chip chip-area" title="Area">
+          <Tag className="i i-sm" aria-hidden="true" />
+          <span className="sr-only">Area</span>
+          <select
+            value={area ?? ""}
+            onChange={(e) => setArea((e.target.value || null) as TaskArea | null)}
+          >
+            <option value="">No area</option>
+            {AREAS.map((a) => (
+              <option key={a} value={a}>
+                {AREA_LABELS[a]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {suggested ? (
+          <button
+            type="button"
+            className="chip chip-suggest"
+            onClick={() => {
+              setArea(suggested);
+              // The chip goes away once used; keep focus in the form, or
+              // the composer folds on phones.
+              titleRef.current?.focus();
+            }}
+            aria-label={`Use the suggested area: ${AREA_LABELS[suggested]}`}
+          >
+            {AREA_LABELS[suggested]}?
+          </button>
+        ) : null}
         <span className="spacer" />
         <button
           type="submit"

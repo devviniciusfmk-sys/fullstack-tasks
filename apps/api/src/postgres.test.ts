@@ -86,6 +86,25 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(afterRestore.body).toHaveLength(2);
   });
 
+  it("saves, changes and clears the area", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", area: "health" });
+    expect(created.body.area).toBe("health");
+    const changed = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .set(bearer(token))
+      .send({ area: "personal" });
+    expect(changed.body.area).toBe("personal");
+    const cleared = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .set(bearer(token))
+      .send({ area: null });
+    expect(cleared.body.area).toBeNull();
+  });
+
   it("keeps the daily limit across a restart and under parallel requests", async () => {
     const email = `${randomUUID()}@example.com`;
     await request(app).post("/api/auth/register").send({ email, password: "password123" });
