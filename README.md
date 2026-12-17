@@ -25,6 +25,8 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Up next:** one suggested task and the reason, with Start, Focus and Done buttons.
 - **Views in the sidebar:** All tasks, Today, Next 7 days, Overdue, Completed and Trash, each with a live count.
 - **Grouped list:** Overdue, Today, Next 7 days, Later and No date, so the urgent things are always on top.
+- **Week grid:** Next 7 days can also show as seven day columns, starting today, with arrows to page a week at a time. The choice is remembered. Only tasks with a date show in the grid; the list still has everything.
+- **Areas, suggested and never forced:** a task can have one area (Work, Personal, Health, Home, Money, Learning). While you type, the composer suggests one from the words ("dentist" → Health?), and it is saved only if you tap it. The photo reader suggests an area for each draft too.
 - **Quick add:** type a title and press Enter. Priority, Today / Tomorrow, a date and repeat are one click each.
 - **Add by voice:** press the mic and say "send the invoice tomorrow, high priority". The draft fills in (title, day, priority, repeat) and you press Enter to save. English and Portuguese. It uses the browser's own speech engine first (Chrome, Edge, Safari), so the words show while you talk and there is no server cost. Where the browser has none (Firefox, some installed PWAs), the app records a short clip and the server turns it into text with Groq's Whisper model, 30 clips a day per account. Without a Groq key on the server, those browsers just do not show the mic.
 - **Use it from Claude or Codex (MCP):** NextUp ships an MCP server ([apps/mcp](apps/mcp)). Create a token in the account menu ("Connect an AI agent"), paste the config it shows, and ask your agent "what should I do next?" or "add 'call the bank' for tomorrow". The agent gets four tools: `whats_next`, `list_tasks`, `add_task`, `complete_task`. Tokens can be revoked any time.
@@ -44,6 +46,10 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 | Dark mode | Command menu | Phone |
 |---|---|---|
 | ![Dark mode](docs/screenshots/today-dark.png) | ![Command menu](docs/screenshots/command-menu.png) | ![Phone layout](docs/screenshots/mobile-light.png) |
+
+| Week grid | Area suggestion |
+|---|---|
+| ![Next 7 days as a week grid](docs/screenshots/week-grid.png) | ![The composer suggests "Money?" for a bill](docs/screenshots/area-suggestion.png) |
 
 ## Stack
 
@@ -138,10 +144,10 @@ npm run e2e                                     # Playwright, starts API + web f
 ```
 
 - **Core (7 tests):** the Up next rule, shared by the app and the MCP server.
-- **API (80 tests):** auth, voice clips (real audio checked before the limit is used, daily limit, nothing saved, Groq errors as plain messages), photo import (drafts are never saved, fake images refused before the limit is used, daily limit, free models only, fallback to the next model, cleaning what the model returns), access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Five of them run against a real Postgres (one sends 15 token requests at once and checks the limit of 10 holds) when `TEST_DATABASE_URL` is set (CI does this).
+- **API (82 tests):** auth, areas (unknown ones refused, carried to the next repeat), voice clips (real audio checked before the limit is used, daily limit, nothing saved, Groq errors as plain messages), photo import (drafts are never saved, fake images refused before the limit is used, daily limit, free models only, fallback to the next model, cleaning what the model returns), access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Five of them run against a real Postgres (one sends 15 token requests at once and checks the limit of 10 holds) when `TEST_DATABASE_URL` is set (CI does this).
 - **MCP (7 tests):** the server talks to a real API on a free port through an MCP client, the same path Claude would use: add, pick next, complete, filter, a wrong id, a revoked token, and plain http refused except to localhost.
-- **Web (87 tests):** view grouping and counts, the quick-add composer, voice by recording when the browser has no speech engine, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the photo review, the task list, the chart, the focus timer logic, the Spotify link parser and player, and what happens when the API fails.
-- **End-to-end (7 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), a photo whose drafts are reviewed before saving (the model's answer is stubbed), and an axe check for serious accessibility problems on the landing page, the login page and the app.
+- **Web (94 tests):** view grouping and counts, the week grid, area suggestions (saved only on tap), the quick-add composer, voice by recording when the browser has no speech engine, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the photo review, the task list, the chart, the focus timer logic, the Spotify link parser and player, and what happens when the API fails.
+- **End-to-end (8 flows × desktop and phone):** sign up, a suggested area saved on tap and the week grid, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), a photo whose drafts are reviewed before saving (the model's answer is stubbed), and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
 ## How I built it
 

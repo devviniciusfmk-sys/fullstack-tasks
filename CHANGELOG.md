@@ -5,6 +5,8 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Added
+- Areas: one optional area per task, suggested from the title or the photo and saved only when tapped.
+- Week grid: Next 7 days as seven day columns, a week per page.
 - Voice in browsers without a speech engine (Firefox, some installed PWAs): the app records a short clip and the server turns it into text with Groq's Whisper model. Off without a Groq key.
 - Focus music: paste a Spotify playlist link and its player shows inside the focus timer.
 - Tasks from a photo: a vision model on the server suggests up to 5 tasks from a photo, and you review them before saving. Free models only, 10 photos a day per account.
