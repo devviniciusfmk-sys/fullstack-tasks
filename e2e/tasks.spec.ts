@@ -209,3 +209,31 @@ test("a suggested area is saved on tap, and Next 7 days shows as a grid", async 
     [],
   );
 });
+
+test("a task with a time comes first in its day, and shows the time", async ({ page }) => {
+  await register(page);
+  const form = page.getByRole("form", { name: "Add a task" });
+  const title = page.getByLabel("Task title");
+  await title.click();
+  await title.fill("Buy groceries");
+  await page.getByRole("button", { name: "High" }).click();
+  // The Today view starts new tasks on today.
+  await expect(form.getByRole("button", { name: "Today" })).toHaveAttribute("aria-pressed", "true");
+  await title.press("Enter");
+  await expect(page.locator(".task", { hasText: "Buy groceries" })).toBeVisible();
+
+  await title.click();
+  await title.fill("Dentist");
+  await page.getByLabel("Time").fill("14:30");
+  await title.press("Enter");
+
+  const today = page.getByRole("region", { name: "Due today" });
+  await expect(today.locator(".task").first()).toContainText("Dentist");
+  await expect(today.locator(".task").first()).toContainText("2:30 PM");
+  await expect(today.locator(".task").nth(1)).toContainText("Buy groceries");
+
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(axe.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual(
+    [],
+  );
+});
