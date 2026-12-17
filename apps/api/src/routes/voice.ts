@@ -1,8 +1,9 @@
 import express, { type Request, type Response, Router } from "express";
 import type { AuthedRequest } from "../auth.js";
-import type { DailyLimit } from "../photo.js";
+import type { DailyLimit } from "../usage.js";
 import {
   audioType,
+  inspectAudio,
   isAudio,
   MAX_AUDIO_BYTES,
   type Transcriber,
@@ -30,7 +31,19 @@ export function voiceRouter(transcriber: Transcriber | null, limit: DailyLimit):
       res.status(400).json({ error: "Send a short WebM, Ogg, MP4 or WAV audio clip." });
       return;
     }
-    if (!limit.take((req as AuthedRequest).userId)) {
+    // Before the daily limit: a clip that cannot be read or is too long
+    // never uses one of the user's clips.
+    const check = await inspectAudio(type, audio);
+    if (!check.ok) {
+      res.status(400).json({
+        error:
+          check.reason === "too-long"
+            ? "Voice clips can be up to 15 seconds."
+            : "This audio clip could not be read. Try again.",
+      });
+      return;
+    }
+    if (!(await limit.take((req as AuthedRequest).userId))) {
       res
         .status(429)
         .json({ error: `You can send up to ${limit.max} voice clips a day. Try tomorrow.` });

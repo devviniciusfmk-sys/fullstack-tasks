@@ -7,6 +7,8 @@
  * the text.
  */
 
+import { parseBuffer } from "music-metadata";
+
 export interface Transcriber {
   transcribe(audio: Buffer, type: AudioType, language: string | null): Promise<string>;
 }
@@ -39,6 +41,37 @@ export function isAudio(type: AudioType, bytes: Buffer): boolean {
   if (type === "audio/ogg") return bytes.toString("latin1", 0, 4) === "OggS";
   if (type === "audio/mp4") return bytes.toString("latin1", 4, 8) === "ftyp";
   return bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WAVE";
+}
+
+/** The app stops at 15 s; half a second more covers encoder padding. */
+export const MAX_CLIP_SECONDS = 15.5;
+
+export type AudioCheck =
+  { ok: true; seconds: number } | { ok: false; reason: "unreadable" | "too-long" };
+
+/**
+ * Reads the container for real: it must hold an audio track with a codec,
+ * and its length must be known and at most MAX_CLIP_SECONDS. The bytes
+ * alone do not say how long compressed audio is, and Groq's free quota is
+ * counted in seconds, so the server measures instead of trusting the app.
+ */
+export async function inspectAudio(type: AudioType, bytes: Buffer): Promise<AudioCheck> {
+  try {
+    const { format } = await parseBuffer(
+      new Uint8Array(bytes),
+      { mimeType: type, size: bytes.length },
+      { duration: true, skipCovers: true },
+    );
+    const seconds = format.duration;
+    const hasAudio = Boolean(format.codec) && (format.numberOfChannels ?? 0) > 0;
+    if (!hasAudio || seconds === undefined || !Number.isFinite(seconds) || seconds <= 0) {
+      return { ok: false, reason: "unreadable" };
+    }
+    if (seconds > MAX_CLIP_SECONDS) return { ok: false, reason: "too-long" };
+    return { ok: true, seconds };
+  } catch {
+    return { ok: false, reason: "unreadable" };
+  }
 }
 
 /** "pt-BR" → "pt". Whisper takes ISO 639-1 codes; anything else means "detect it". */
