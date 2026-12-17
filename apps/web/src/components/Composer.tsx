@@ -48,6 +48,12 @@ export function Composer({
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [dueDate, setDueDate] = useState<string | null>(defaultDueDate);
   const [dueTime, setDueTime] = useState<string | null>(null);
+  // A time belongs to its day: taking the date away drops the time too, so
+  // it cannot come back silently when another day is picked.
+  function changeDueDate(date: string | null): void {
+    setDueDate(date);
+    if (date === null) setDueTime(null);
+  }
   const [repeat, setRepeat] = useState<RepeatRule>("none");
   const [area, setArea] = useState<TaskArea | null>(null);
   const [busy, setBusy] = useState(false);
@@ -215,7 +221,7 @@ export function Composer({
               type="button"
               className="chip"
               aria-pressed={on}
-              onClick={() => setDueDate(on ? null : date)}
+              onClick={() => changeDueDate(on ? null : date)}
             >
               {chip.label}
             </button>
@@ -227,7 +233,7 @@ export function Composer({
           <input
             type="date"
             value={dueDate ?? ""}
-            onChange={(e) => setDueDate(e.target.value || null)}
+            onChange={(e) => changeDueDate(e.target.value || null)}
             onClick={(e) => e.currentTarget.showPicker?.()}
           />
         </label>

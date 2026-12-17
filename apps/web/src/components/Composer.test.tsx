@@ -49,6 +49,10 @@ describe("Composer", () => {
     fireEvent.change(screen.getByLabelText("Time"), { target: { value: "14:30" } });
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     expect(screen.queryByLabelText("Time")).toBeNull();
+    // Picking a day again does not bring the old time back.
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(screen.getByLabelText("Time")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));
     expect(onCreate).toHaveBeenCalledWith(
       expect.objectContaining({ dueDate: null, dueTime: null }),

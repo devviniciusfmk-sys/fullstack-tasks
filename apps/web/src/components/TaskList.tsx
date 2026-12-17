@@ -58,6 +58,11 @@ function EditTaskForm({
   const [description, setDescription] = useState(task.description ?? "");
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
   const [dueTime, setDueTime] = useState(task.dueTime ?? "");
+  // Clearing the date drops the time, so it does not return with a new day.
+  function changeDueDate(date: string): void {
+    setDueDate(date);
+    if (date === "") setDueTime("");
+  }
   const [repeat, setRepeat] = useState<RepeatRule>(task.repeat);
   const [area, setArea] = useState<TaskArea | null>(task.area);
   const [error, setError] = useState("");
@@ -117,9 +122,9 @@ function EditTaskForm({
             id={`edit-due-date-${task.id}`}
             type="date"
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(e) => changeDueDate(e.target.value)}
           />
-          <DueDateChips value={dueDate} onChange={setDueDate} />
+          <DueDateChips value={dueDate} onChange={changeDueDate} />
         </div>
         <div className="field field-time">
           <label htmlFor={`edit-due-time-${task.id}`}>Time</label>
