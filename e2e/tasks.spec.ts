@@ -200,6 +200,9 @@ test("a suggested area is saved on tap, and Next 7 days shows as a grid", async 
   }
   await page.getByRole("combobox", { name: "Search tasks or type a command" }).fill("Next 7");
   await page.getByRole("option", { name: "Go to Next 7 days" }).click();
+  // List/Grid plus the filters must fit on a phone: nothing scrolls sideways.
+  const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(pageWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
   await page.getByRole("button", { name: "Grid" }).click();
   const grid = page.getByRole("region", { name: /^Week of/ });
   await expect(grid.getByRole("listitem", { name: /: 1 task$/ })).toContainText("Pay the rent");
