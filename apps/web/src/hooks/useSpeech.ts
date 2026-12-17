@@ -64,14 +64,24 @@ export function useSpeech(onFinal: (text: string) => void) {
     r.lang = navigator.language || "en-US";
     r.interimResults = true;
     r.continuous = false;
-    let heard = "";
+    // Only final results count. An interim guess is shown while the user
+    // talks, but if the session ends with an error the guess is dropped,
+    // so a cut-off sentence never replaces the draft.
+    let finalText = "";
+    let failed = false;
     r.onresult = (event) => {
-      let text = "";
-      for (let i = 0; i < event.results.length; i += 1) text += event.results[i][0].transcript;
-      heard = text;
-      setInterim(text);
+      let done = "";
+      let guess = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        const piece = event.results[i][0].transcript;
+        if (event.results[i].isFinal) done += piece;
+        else guess += piece;
+      }
+      finalText = done;
+      setInterim(done + guess);
     };
     r.onerror = (event) => {
+      failed = true;
       if (event.error !== "aborted")
         setError(ERRORS[event.error] ?? "Voice input stopped. Try again.");
     };
@@ -79,13 +89,21 @@ export function useSpeech(onFinal: (text: string) => void) {
       recognition.current = null;
       setListening(false);
       setInterim("");
-      if (heard.trim()) finalRef.current(heard.trim());
+      if (!failed && finalText.trim()) finalRef.current(finalText.trim());
     };
     recognition.current = r;
     setError("");
     setInterim("");
     setListening(true);
-    r.start();
+    try {
+      r.start();
+    } catch {
+      // start() can throw at once (for example, a second session). Reset so
+      // the mic can be tried again.
+      recognition.current = null;
+      setListening(false);
+      setError("Voice input could not start. Try again.");
+    }
   }, []);
 
   return { supported, listening, interim, error, start, stop };
