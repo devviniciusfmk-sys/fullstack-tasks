@@ -1992,6 +1992,8 @@ kbd {
   .week-day {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-start;
+    gap: 2px;
     margin: 0;
   }
 }
@@ -2070,7 +2072,10 @@ kbd {
     padding: 16px 16px 120px;
   }
 
+  /* Tools get their own row under the title, so List/Grid sits in the
+     same place with or without the filters. */
   .view-tools {
+    flex-basis: 100%;
     margin-left: 0;
   }
 
