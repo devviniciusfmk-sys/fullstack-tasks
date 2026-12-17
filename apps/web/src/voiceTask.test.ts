@@ -68,6 +68,16 @@ describe("parseSpokenTask", () => {
     expect(at("estudar 2 horas").title).toBe("Estudar 2 horas");
     expect(at("read chapter 4").dueTime).toBeNull();
     expect(at("call at 13pm").dueTime).toBeNull();
+    // Found by review: a length, a verse and a broken am/pm.
+    expect(at("estudar por 1h30")).toMatchObject({
+      title: "Estudar por 1h30",
+      dueTime: null,
+      dueDate: null,
+    });
+    expect(at("study for 2h")).toMatchObject({ dueTime: null, dueDate: null });
+    expect(at("Read John 3:16")).toMatchObject({ title: "Read John 3:16", dueTime: null });
+    expect(at("Call at 13:30 pm")).toMatchObject({ title: "Call at 13:30 pm", dueTime: null });
+    expect(at("call at 9:05").dueTime).toBe("09:05");
     expect(at("30 minutes of English").dueTime).toBeNull();
   });
 

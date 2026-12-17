@@ -95,12 +95,19 @@ function findDueDate(text: string, today: string): [string | null, string] {
 const PERIOD = "(?:\\s+(?:da|de) (tarde|noite|manh[ãa]))?";
 
 // Only clear clock talk counts: "3pm", "15:30", "14h30", "às 14h", "às 9
-// horas". A bare number ("chapter 4") or a length ("study 2h", "2 horas")
-// stays in the title.
+// horas". When it is not clearly a time of day, the words stay in the title:
+// a length ("study for 1h30", "2 horas"), a reference ("John 3:16", "chapter
+// 4") or a broken one ("13:30 pm").
 const AT = "(?:at |[àa]s )";
+// "for 1h30", "por 2h", "durante 1:30" are lengths, not times.
+const NOT_A_LENGTH = "(?<!(?:for|por|durante|during|de|of|in|em) )";
+const AM_PM = words(`${NOT_A_LENGTH}${AT}?(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m\\.?`);
 const TIME_RULES: RegExp[] = [
-  words(`${AT}?(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m\\.?`),
-  words(`${AT}?(\\d{1,2})(?::|h)(\\d{2})()${PERIOD}`),
+  // With "at"/"às", any clock time: "at 9:05", "às 14h30".
+  words(`${AT}(\\d{1,2})(?::|h)(\\d{2})()${PERIOD}`),
+  // Without it, only a two-digit hour on a round minute ("15:30", "14h30"),
+  // so "3:16" and "1h12" stay in the title.
+  words(`${NOT_A_LENGTH}(\\d{2})(?::|h)([0-5][05])()${PERIOD}`),
   words(`${AT}(\\d{1,2})(?:h| horas?| o'?clock)()()${PERIOD}`),
   words(`${AT}(\\d{1,2})()()\\s+(?:da|de) (tarde|noite|manh[ãa])`),
 ];
@@ -109,22 +116,28 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+function clock(hours: number, minutes: number): string | null {
+  return hours > 23 || minutes > 59 ? null : `${pad(hours)}:${pad(minutes)}`;
+}
+
 function findDueTime(text: string): [string | null, string] {
+  const amPm = text.match(AM_PM);
+  if (amPm) {
+    const hours = Number(amPm[1]);
+    const minutes = Number(amPm[2] ?? 0);
+    // "13:30 pm" is not a time anyone says: keep it all in the title.
+    if (hours < 1 || hours > 12 || minutes > 59) return [null, text];
+    const time = clock((hours % 12) + (amPm[3].toLowerCase() === "p" ? 12 : 0), minutes);
+    return [time, text.replace(amPm[0], " ")];
+  }
   for (const pattern of TIME_RULES) {
     const match = text.match(pattern);
     if (!match) continue;
     let hours = Number(match[1]);
-    const minutes = Number(match[2] ?? 0);
-    const half = match[3]?.toLowerCase();
     const period = match[4]?.toLowerCase();
-    if (half) {
-      if (hours < 1 || hours > 12) continue;
-      hours = (hours % 12) + (half === "p" ? 12 : 0);
-    } else if ((period === "tarde" || period === "noite") && hours < 12) {
-      hours += 12;
-    }
-    if (hours > 23 || minutes > 59) continue;
-    return [`${pad(hours)}:${pad(minutes)}`, text.replace(match[0], " ")];
+    if ((period === "tarde" || period === "noite") && hours < 12) hours += 12;
+    const time = clock(hours, Number(match[2] || 0));
+    if (time) return [time, text.replace(match[0], " ")];
   }
   return [null, text];
 }
