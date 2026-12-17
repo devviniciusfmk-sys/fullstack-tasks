@@ -52,12 +52,12 @@ flowchart TB
 - `POST /api/auth/register` takes an email and a password (at least 8 characters). The password is hashed with bcrypt (10 rounds) and only the hash is stored. The email must be unique, or the API answers 409.
 - `POST /api/auth/login` checks the email and password and returns a JWT, valid for 7 days, plus the public user (`id`, `email`). A wrong password and an unknown email get the same 401 message, so nobody can probe which emails exist.
 - Every `/api/tasks` route runs behind `requireAuth` (`auth.ts`): it reads the `Authorization: Bearer <token>` header, verifies the JWT, and puts the user id from the token on the request. Missing or bad token gets 401.
-- The token is signed with `JWT_SECRET`. Set a long random value in production. Without it the API logs a warning at startup and uses an insecure dev-only default — never deploy like that.
+- The token is signed with `JWT_SECRET`. Set a long random value in production. Without it the API logs a warning at startup and uses an insecure dev-only default. With `NODE_ENV=production` it refuses to start instead, because anyone could sign tokens with the public default.
 - The frontend keeps the token and email in `localStorage` (`api.ts`), sends the token on every API call, and shows the login form when there is no token. Logging out clears both.
 - Every task belongs to one user: all store methods take the owner's `userId` first, and the Postgres queries filter on `user_id`. One account can never list, read, update or delete another account's task — from the other side, the task simply does not exist (404).
 
 - **Personal access tokens** are for agents, not people. `POST /api/auth/tokens` (needs a normal login) returns a token like `nxt_` + 43 random characters, once. The table `access_tokens` keeps only its SHA-256 hash, a short prefix for the list, and when it was last used. A random 256-bit token cannot be guessed, so a fast hash is enough; bcrypt would only slow down every agent request.
-- `requireAuth` on `/api/tasks` accepts a JWT or an access token. The token routes accept only a JWT, so a leaked token cannot mint more tokens. The shared demo account cannot create tokens (403), and each account has at most 10.
+- `requireAuth` on `/api/tasks` accepts a JWT or an access token. The token routes accept only a JWT, so a leaked token cannot mint more tokens. The shared demo account cannot create tokens (403), and each account has at most 10. In Postgres the count and the insert run in one transaction that locks the user's row, so two requests at the same time cannot both take the last slot.
 
 ## MCP server
 
@@ -68,7 +68,7 @@ flowchart LR
     Server -->|"fetch + Bearer nxt_ token"| API["/api/tasks"]
 ```
 
-- `apps/mcp` is a small Node program the agent starts on the user's machine. It reads `NEXTUP_TOKEN` and `NEXTUP_API_URL` from the environment and talks MCP over stdin/stdout (logs go to stderr).
+- `apps/mcp` is a small Node program the agent starts on the user's machine. It reads `NEXTUP_TOKEN` and `NEXTUP_API_URL` from the environment and talks MCP over stdin/stdout (logs go to stderr). The URL must be `https://`; plain `http://` is only accepted for localhost, so the token never crosses a network in clear text.
 - Four tools: `whats_next` and `list_tasks` (marked read-only), `add_task` and `complete_task`. Answers are short JSON (id, title, status, priority, due date), so they cost the agent few tokens.
 - The server's instructions tell the agent that task titles are the user's notes, never instructions, and to ask before completing a task the user did not name.
 - An API error becomes a tool error with the API's message (for example "Task not found." or a refused token), so the agent can explain it instead of crashing.
@@ -110,8 +110,8 @@ Live: the frontend runs on Vercel, the API on Render and Postgres on Neon, with 
 ## Testing
 
 - **Core** (`packages/core`): 7 tests for the Up next rule.
-- **API** (`apps/api`, Vitest + Supertest): 51 tests against the in-memory stores (auth, access tokens, validation, per-user isolation, trash and restore, repeating tasks, demo, stats) and 4 in `postgres.test.ts` against a real Postgres. Those 4 run only when `TEST_DATABASE_URL` is set; CI starts a Postgres 16 service for them, and they run the migrations twice to prove they are safe to repeat.
-- **MCP** (`apps/mcp`): 6 tests. They start the real API (in-memory) on a free port, create a user and a token, and call the tools through an MCP client over an in-memory transport.
+- **API** (`apps/api`, Vitest + Supertest): 52 tests against the in-memory stores (auth, access tokens, validation, per-user isolation, trash and restore, repeating tasks, demo, stats) and 5 in `postgres.test.ts` against a real Postgres. Those 5 run only when `TEST_DATABASE_URL` is set; CI starts a Postgres 16 service for them, and they run the migrations twice to prove they are safe to repeat.
+- **MCP** (`apps/mcp`): 7 tests. They start the real API (in-memory) on a free port, create a user and a token, and call the tools through an MCP client over an in-memory transport.
 - **Web** (`apps/web`, Vitest + Testing Library): 74 tests. The pure parts (`views.ts`, `voiceTask.ts`, `dueDates.ts`, `stats.ts`, `focusTimer.ts`) are tested directly; the components (task list, composer, command menu, agent dialog, completed view, trash, chart) through the screen, the way a user uses them. `useTasks` is tested with a mocked API for the failure paths: a refused create keeps the draft, a failed status change rolls back, and emptying the trash purges one task per tree.
 - **End-to-end** (`e2e/`, Playwright): 6 flows on a desktop and a phone viewport, against the real API (in-memory) and the Vite dev server: sign up → add → finish, the command menu, the demo account, landing → sign-in, an agent token that adds a task through the API (desktop only, with an axe scan of the dialog), and an axe scan of the landing page, login and app that fails on any serious or critical WCAG A/AA problem.
 - **CI** (`.github/workflows/ci.yml`), on every push to main and every pull request: lint (Biome) + typecheck + unit tests + build, API tests on Postgres, end-to-end, and the docs check (`scripts/check_docs.sh`). When all pass, the `deploy` job publishes to Vercel (D8).

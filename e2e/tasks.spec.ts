@@ -93,7 +93,7 @@ test("an AI agent token adds a task through the API", async ({ page, request, is
   await page.keyboard.press("Escape");
   await page.reload();
   // No due date, so it shows under All tasks, not Today.
-  await page.getByRole("button", { name: /All tasks/ }).click();
+  await page.getByRole("button", { name: /^All tasks/ }).click();
   await expect(page.locator(".task", { hasText: "Added by Claude" })).toBeVisible();
 });
 

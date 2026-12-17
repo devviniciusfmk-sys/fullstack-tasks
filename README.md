@@ -137,8 +137,8 @@ npm run e2e                                     # Playwright, starts API + web f
 ```
 
 - **Core (7 tests):** the Up next rule, shared by the app and the MCP server.
-- **API (55 tests):** auth, access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Four of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
-- **MCP (6 tests):** the server talks to a real API on a free port through an MCP client, the same path Claude would use: add, pick next, complete, filter, a wrong id, a revoked token.
+- **API (57 tests):** auth, access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Five of them run against a real Postgres (one sends 15 token requests at once and checks the limit of 10 holds) when `TEST_DATABASE_URL` is set (CI does this).
+- **MCP (7 tests):** the server talks to a real API on a free port through an MCP client, the same path Claude would use: add, pick next, complete, filter, a wrong id, a revoked token, and plain http refused except to localhost.
 - **Web (74 tests):** view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the task list, the chart, the focus timer logic and what happens when the API fails.
 - **End-to-end (6 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
