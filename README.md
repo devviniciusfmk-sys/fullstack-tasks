@@ -27,6 +27,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Grouped list:** Overdue, Today, Next 7 days, Later and No date, so the urgent things are always on top.
 - **Quick add:** type a title and press Enter. Priority, Today / Tomorrow, a date and repeat are one click each.
 - **Add by voice:** press the mic and say "send the invoice tomorrow, high priority". The draft fills in (title, day, priority, repeat) and you press Enter to save. English and Portuguese. It uses the browser's own speech engine (Chrome, Edge, Safari), so there is no server cost; where the browser has none, the mic does not show.
+- **Use it from Claude or Codex (MCP):** NextUp ships an MCP server ([apps/mcp](apps/mcp)). Create a token in the account menu ("Connect an AI agent"), paste the config it shows, and ask your agent "what should I do next?" or "add 'call the bank' for tomorrow". The agent gets four tools: `whats_next`, `list_tasks`, `add_task`, `complete_task`. Tokens can be revoked any time.
 - **Command menu (⌘K / Ctrl+K):** search tasks, jump to a view, toggle dark mode, or type a new task and press Enter.
 - **Subtasks, due dates and repeating tasks** (daily, weekly, monthly). A repeating task comes back when you finish it.
 - **Focus timer** (25/5, 50/10 or custom) that counts sessions per task.
@@ -46,7 +47,8 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 ## Stack
 
 - **Web:** React 19, Vite 8, TypeScript, plain CSS with design tokens (no UI library), Geist font, lucide icons, Motion for the landing page animations, vite-plugin-pwa.
-- **API:** Node 22, Express 5, plain SQL with `pg` (no ORM), JWT auth, bcrypt.
+- **API:** Node 22, Express 5, plain SQL with `pg` (no ORM), JWT auth, bcrypt, personal access tokens (SHA-256 hashed) for agents.
+- **MCP server:** the official MCP TypeScript SDK (v2), zod, bundled with esbuild. The Up next rule lives in `packages/core`, so the app and the MCP server pick the same task.
 - **Database:** PostgreSQL 16. Without `DATABASE_URL` the API uses an in-memory store, so you can try it with no database.
 - **Quality:** Vitest + Testing Library, Supertest, Playwright end-to-end with an axe accessibility check, Biome for lint and format.
 - **CI:** GitHub Actions: lint, typecheck, unit tests, build, API tests on a real Postgres, end-to-end tests, docs check.
@@ -61,8 +63,12 @@ flowchart LR
         Hook["useTasks hook<br/>state + API calls"]
         UI --> Hook
     end
-    Hook -->|"REST + Bearer JWT"| API["Express 5 API<br/>routes/auth · routes/tasks"]
-    API --> Auth["requireAuth<br/>JWT check"]
+    Hook -->|"REST + Bearer JWT"| API["Express 5 API<br/>routes/auth · routes/tasks · routes/tokens"]
+    Agent["Claude / Codex"] -->|"MCP over stdio"| MCP["nextup-mcp<br/>apps/mcp"]
+    MCP -->|"REST + Bearer nxt_ token"| API
+    Core["@nextup/core<br/>Up next rule"] -.-> UI
+    Core -.-> MCP
+    API --> Auth["requireAuth<br/>JWT or access token"]
     API --> Store["TaskStore / UserStore<br/>interfaces"]
     Store -->|"DATABASE_URL set"| PG[("PostgreSQL 16")]
     Store -->|"no DATABASE_URL"| Mem["In-memory store"]
@@ -130,9 +136,11 @@ npm run lint && npm run typecheck && npm test   # unit and API tests
 npm run e2e                                     # Playwright, starts API + web for you
 ```
 
-- **API (48 tests):** auth, per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Three of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
-- **Web (76 tests):** the next-task rule, view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the task list, the chart, the focus timer logic and what happens when the API fails.
-- **End-to-end (5 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, and an axe check for serious accessibility problems on the landing page, the login page and the app.
+- **Core (7 tests):** the Up next rule, shared by the app and the MCP server.
+- **API (57 tests):** auth, access tokens (hashing, revoke, no token can mint another, none on the demo account), per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Five of them run against a real Postgres (one sends 15 token requests at once and checks the limit of 10 holds) when `TEST_DATABASE_URL` is set (CI does this).
+- **MCP (7 tests):** the server talks to a real API on a free port through an MCP client, the same path Claude would use: add, pick next, complete, filter, a wrong id, a revoked token, and plain http refused except to localhost.
+- **Web (74 tests):** view grouping and counts, the quick-add composer, the voice parser (dates, weekdays, priority, repeat in English and Portuguese), the command menu, the "Connect an AI agent" dialog, the task list, the chart, the focus timer logic and what happens when the API fails.
+- **End-to-end (6 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, an agent token that adds a task through the API (desktop), and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
 ## How I built it
 
@@ -165,16 +173,24 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 - The animation library only loads on the landing page. Signed-in users never download it.
 - The tour video is React code too ([video/](video/), Remotion), built from the real screenshots, so it can be redone after any change.
 
+**MCP server (December 16)**
+- I wanted my agents (Claude, Codex, the bots on my server) to use the same list I use. MCP is the standard way to give an agent tools, so NextUp got its own server.
+- The agent never sees my password. It gets a personal access token that only works on tasks, and the server stores only its hash. A token cannot create more tokens.
+- I moved the Up next rule into a small shared package first, so "what's next" in Claude is the same answer as in the app.
+
 **What the agents got wrong (and the tests caught)**
 - The first color tokens failed WCAG AA contrast. The axe check in the end-to-end tests flagged it, and the muted text got darker.
 - On phones, tapping a task right after adding one missed it: the composer folded and the list jumped. The Playwright phone run caught it.
 - After the React 19 upgrade, an old lockfile kept a second copy of React and every component test failed. A clean install fixed it.
+- The first "Connect an AI agent" dialog showed the config in a `<pre>` that scrolls sideways. axe flagged it as a scroll area a keyboard cannot reach; it is a read-only text box now. It also opened inside the sidebar, so the main column painted over it; it renders at the page root now.
 - The first landing page wrapped each "How it picks" step in a `div` inside the `<ol>`. The axe check failed it (list items must be direct children); the steps are `<li>` again.
 
 How agents work in this repo: [AGENTS.md](AGENTS.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Roadmap
 
+- [ ] Publish the MCP server to npm, so it runs with `npx` instead of a clone
+- [ ] A remote MCP server (HTTP + OAuth), so it works in claude.ai and ChatGPT
 - [ ] Run the web app in Docker too, so `docker compose up` starts everything
 - [ ] Drag to reorder tasks inside a group
 - [ ] Row actions for subtasks on phones (today they are desktop only)

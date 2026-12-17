@@ -8,7 +8,8 @@ import type {
   TaskStatus,
 } from "./types";
 
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3001";
+export const API_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3001";
 
 const TOKEN_KEY = "fullstack-tasks-token";
 const EMAIL_KEY = "fullstack-tasks-email";
@@ -223,4 +224,37 @@ export async function purgeTask(id: number): Promise<void> {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(body?.error ?? `Request failed (${res.status}).`);
   }
+}
+
+/** A personal access token as the list shows it. The secret part is never listed. */
+export interface AccessToken {
+  id: number;
+  name: string;
+  prefix: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** Tokens that let an AI agent (the NextUp MCP server) use this account. */
+export async function fetchAccessTokens(): Promise<AccessToken[]> {
+  const res = await fetch(`${API_URL}/api/auth/tokens`, { headers: authHeaders() });
+  return handle<AccessToken[]>(res);
+}
+
+/** Creates a token. The plain `token` comes back only in this response. */
+export async function createAccessToken(name: string): Promise<AccessToken & { token: string }> {
+  const res = await fetch(`${API_URL}/api/auth/tokens`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ name }),
+  });
+  return handle<AccessToken & { token: string }>(res);
+}
+
+export async function revokeAccessToken(id: number): Promise<void> {
+  const res = await fetch(`${API_URL}/api/auth/tokens/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) await handle<never>(res);
 }

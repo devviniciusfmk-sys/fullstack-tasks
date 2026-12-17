@@ -68,6 +68,35 @@ test("the landing page leads to the sign-in form", async ({ page }) => {
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
+test("an AI agent token adds a task through the API", async ({ page, request, isMobile }) => {
+  test.skip(isMobile, "The account menu flow is the same; one run is enough.");
+  await register(page);
+  await page.getByRole("button", { name: /Account menu/ }).click();
+  await page.getByRole("button", { name: "Connect an AI agent" }).click();
+  const dialog = page.getByRole("dialog", { name: "Connect an AI agent" });
+  await dialog.getByRole("button", { name: "Create token" }).click();
+  const snippet = await dialog.getByLabel("MCP config").inputValue();
+  const token = JSON.parse(snippet).mcpServers.nextup.env.NEXTUP_TOKEN as string;
+  expect(token).toMatch(/^nxt_/);
+  const axe = await new AxeBuilder({ page }).include(".agent-dialog").analyze();
+  expect(axe.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual(
+    [],
+  );
+
+  // What the MCP server does when Claude calls add_task.
+  const res = await request.post("http://localhost:3001/api/tasks", {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { title: "Added by Claude" },
+  });
+  expect(res.status()).toBe(201);
+
+  await page.keyboard.press("Escape");
+  await page.reload();
+  // No due date, so it shows under All tasks, not Today.
+  await page.getByRole("button", { name: /^All tasks/ }).click();
+  await expect(page.locator(".task", { hasText: "Added by Claude" })).toBeVisible();
+});
+
 test("landing, login and workspace have no serious accessibility problems", async ({ page }) => {
   await page.goto("/");
   // Scroll once so every section has faded in before axe reads the colors.

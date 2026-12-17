@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { pickNextTask } from "./nextTask";
-import type { Task } from "./types";
+import { pickNextTask, type RankedTask } from "./nextTask";
+
+interface Task extends RankedTask {
+  id: number;
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+  parentId: number | null;
+  repeat: string;
+  updatedAt: string;
+  completedAt: string | null;
+  deletedAt: string | null;
+}
 
 function task(overrides: Partial<Task> & { id: number }): Task {
   return {

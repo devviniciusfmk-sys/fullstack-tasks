@@ -1,4 +1,12 @@
-import type { Task, TaskPriority } from "./types";
+export type TaskPriority = "low" | "medium" | "high";
+export type TaskStatus = "todo" | "in_progress" | "done";
+
+/** The fields the rule looks at. The web app's Task and the API's JSON both fit. */
+export interface RankedTask {
+  status: TaskStatus;
+  priority: TaskPriority;
+  createdAt: string;
+}
 
 // Picks the next task to work on. This is a simple rule, not AI.
 // Only unfinished tasks are candidates. The rule is:
@@ -18,12 +26,12 @@ const PRIORITY_WORD: Record<TaskPriority, string> = {
   low: "Low",
 };
 
-export interface NextTask {
-  task: Task;
+export interface NextTask<T extends RankedTask = RankedTask> {
+  task: T;
   reason: string;
 }
 
-export function pickNextTask(tasks: Task[]): NextTask | null {
+export function pickNextTask<T extends RankedTask>(tasks: T[]): NextTask<T> | null {
   const candidates = tasks.filter((task) => task.status !== "done");
   if (candidates.length === 0) {
     return null;

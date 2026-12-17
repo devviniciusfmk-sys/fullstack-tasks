@@ -4,13 +4,16 @@ import { getJwtSecret, requireAuth } from "./auth.js";
 import { authRouter } from "./routes/auth.js";
 import { demoRouter } from "./routes/demo.js";
 import { tasksRouter } from "./routes/tasks.js";
+import { tokensRouter } from "./routes/tokens.js";
 import { createStore, type TaskStore } from "./store.js";
+import { createTokenStore, type TokenStore } from "./tokens.js";
 import { createUserStore, type UserStore } from "./users.js";
 
 export function createApp(
   store: TaskStore = createStore(),
   userStore: UserStore = createUserStore(),
   jwtSecret: string = getJwtSecret(),
+  tokenStore: TokenStore = createTokenStore(),
 ): Express {
   const app = express();
   app.use(cors());
@@ -18,11 +21,13 @@ export function createApp(
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+  app.use("/api/auth/tokens", tokensRouter(userStore, tokenStore, jwtSecret));
   app.use("/api/auth", authRouter(userStore, jwtSecret));
   // One-click demo: creates/seeds the shared demo account and returns a token.
   app.use("/api/auth/demo", demoRouter(userStore, store, jwtSecret));
   // Tasks are private: every /api/tasks route requires a Bearer token,
-  // and the store only ever returns the logged-in user's tasks.
-  app.use("/api/tasks", requireAuth(jwtSecret), tasksRouter(store));
+  // and the store only ever returns the logged-in user's tasks. Personal
+  // access tokens (for the MCP server) work here too.
+  app.use("/api/tasks", requireAuth(jwtSecret, tokenStore), tasksRouter(store));
   return app;
 }

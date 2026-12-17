@@ -5,6 +5,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Added
+- MCP server (`apps/mcp`): Claude, Codex or any MCP client can ask what's next, list, add and complete tasks.
+- Personal access tokens for agents: create, list and revoke them from "Connect an AI agent" in the account menu.
+- `packages/core`: the Up next rule, shared by the app and the MCP server.
 - Add a task by voice: a mic in the quick add fills the title, day, priority and repeat from one sentence (English and Portuguese).
 - Landing page before sign-in, with an animated copy of the app, the Up next rule and the features. Login moved to `#signin`.
 - New logo and favicon: a check mark that turns into an arrow.

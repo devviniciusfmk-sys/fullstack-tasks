@@ -87,3 +87,11 @@ Format: context → decision → cost.
 - **Decision:** The Web Speech API in the browser turns speech into text, and a small rule-based parser (`voiceTask.ts`) pulls out the day, priority and repeat. The draft fills the composer; the user presses Enter. No AI model and no server.
 - **Cost:** Firefox has no speech recognition, so the mic is hidden there. In Chrome the audio goes to the browser maker's speech service. The parser only knows the phrases in its rules; anything else stays in the title.
 - **Decided by:** Claude Code, asked for by Vinicius
+
+## D13 · An MCP server with personal access tokens (2026-12-16)
+
+- **Context:** Vinicius works with AI agents all day (Claude, Codex, the bots on his server). He wanted them to read and add to his NextUp list. MCP is the standard way to give an agent tools, and the clients he uses all support it.
+- **Decision:** A local stdio MCP server (`apps/mcp`) with four tools, built on the official TypeScript SDK v2. It calls the public API with a personal access token, never with the password. Tokens are random, shown once, stored as SHA-256 hashes, revocable, capped at 10 per account, refused on the shared demo account, and cannot create other tokens. The Up next rule moved to `packages/core` so the agent and the app agree.
+- **Cost:** A new table and a second way to log in, which is more to secure. The server is not on npm yet, so you run it from a clone. A remote (HTTP + OAuth) server, which would work in claude.ai and ChatGPT without a clone, is not built.
+- **Decided by:** Claude Code, asked for by Vinicius
+
