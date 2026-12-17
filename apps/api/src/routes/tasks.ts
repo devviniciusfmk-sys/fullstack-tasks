@@ -3,7 +3,7 @@ import type { AuthedRequest } from "../auth.js";
 import { isValidTimeZone } from "../productivity.js";
 import { advanceDueDate } from "../repeat.js";
 import { seedTasks } from "../seed-data.js";
-import type { TaskStore } from "../store.js";
+import { DUE_TIME_NEEDS_DATE, TaskInputError, type TaskStore } from "../store.js";
 import {
   AREAS,
   DESCRIPTION_MAX_LENGTH,
@@ -13,12 +13,12 @@ import {
   isPriority,
   isRepeatRule,
   isStatus,
+  type Task,
   type TaskInput,
   TITLE_MAX_LENGTH,
 } from "../types.js";
 
 const DUE_TIME_ERROR = "dueTime must be a time like 14:30, or null.";
-const DUE_TIME_NEEDS_DATE = "dueTime needs a dueDate.";
 const AREA_ERROR = `area must be one of ${AREAS.join(", ")}, or null.`;
 
 function parseParentId(value: unknown): { parentId?: number | null; error?: string } {
@@ -257,12 +257,16 @@ export function tasksRouter(store: TaskStore): Router {
       }
     }
     const before = await store.get(userId(req), id);
-    // A time needs a day: refuse a time on a task that has (and keeps) no date.
-    if (input.dueTime && input.dueDate === undefined && before && before.dueDate === null) {
-      res.status(400).json({ error: DUE_TIME_NEEDS_DATE });
+    let task: Task | null;
+    try {
+      // The store checks "a time needs a date" against the saved task, inside
+      // its own lock, so a "clear the date" that lands first is seen.
+      task = await store.update(userId(req), id, input);
+    } catch (error) {
+      if (!(error instanceof TaskInputError)) throw error;
+      res.status(400).json({ error: error.message });
       return;
     }
-    const task = await store.update(userId(req), id, input);
     if (!task) {
       res.status(404).json({ error: "Task not found." });
       return;

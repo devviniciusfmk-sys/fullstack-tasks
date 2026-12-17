@@ -149,6 +149,20 @@ describe.skipIf(!url)("API on Postgres", () => {
     }
   });
 
+  it("refuses a time sent right after the date was cleared", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:00" });
+    const url = `/api/tasks/${created.body.id}`;
+    const cleared = await request(app).patch(url).set(bearer(token)).send({ dueDate: null });
+    expect(cleared.status).toBe(200);
+    const late = await request(app).patch(url).set(bearer(token)).send({ dueTime: "09:30" });
+    expect(late.status).toBe(400);
+    expect(late.body.error).toBe("dueTime needs a dueDate.");
+  });
+
   it("keeps the daily limit across a restart and under parallel requests", async () => {
     const email = `${randomUUID()}@example.com`;
     await request(app).post("/api/auth/register").send({ email, password: "password123" });

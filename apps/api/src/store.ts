@@ -18,6 +18,14 @@ export interface TaskFilters {
 }
 
 /**
+ * An edit that breaks a rule only visible against the saved task, like a
+ * time on a task whose date is gone. The route answers 400 with the message.
+ */
+export class TaskInputError extends Error {}
+
+export const DUE_TIME_NEEDS_DATE = "dueTime needs a dueDate.";
+
+/**
  * Tasks are always scoped to one user: every method takes the owner's
  * userId first, so one account can never see another account's tasks.
  */
@@ -97,6 +105,8 @@ export class MemoryTaskStore implements TaskStore {
   async update(userId: number, id: number, input: Partial<TaskInput>): Promise<Task | null> {
     const task = this.tasks.find((t) => t.userId === userId && t.id === id && t.deletedAt === null);
     if (!task) return null;
+    const nextDueDate = input.dueDate !== undefined ? input.dueDate : task.dueDate;
+    if (input.dueTime && nextDueDate === null) throw new TaskInputError(DUE_TIME_NEEDS_DATE);
     const wasDone = task.status === "done";
     if (input.title !== undefined) task.title = input.title;
     if (input.description !== undefined) task.description = input.description;
@@ -314,6 +324,8 @@ export class PgTaskStore implements TaskStore {
             ? null
             : current.completedAt;
       const dueDate = input.dueDate !== undefined ? input.dueDate : current.dueDate;
+      // Checked here, under the row lock, against the date as it is now.
+      if (input.dueTime && dueDate === null) throw new TaskInputError(DUE_TIME_NEEDS_DATE);
       const dueTime =
         dueDate === null ? null : input.dueTime !== undefined ? input.dueTime : current.dueTime;
       const { rows } = await client.query(
