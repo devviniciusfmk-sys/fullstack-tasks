@@ -122,3 +122,10 @@ Format: context → decision → cost.
 - **Decision:** One optional area per task from a fixed list of six (Work, Personal, Health, Home, Money, Learning). Word rules in the app and the photo model suggest it; it is saved only when the user taps the suggestion or ticks the photo draft. "Next 7 days" can switch between the list and a 7-column grid that pages a week at a time. No month view for now.
 - **Cost:** A fixed list will not fit everyone; free tags would, but they are what confuses people in Todoist. Word rules miss many titles (they only suggest when they are sure). The grid shows dated tasks only, and seven columns are narrow on a laptop, so titles wrap.
 - **Decided by:** Vinicius (card "Sim, as duas"), research by the Grok bot, built by Claude Code
+
+## D18 · An optional time on the due date (2026-12-17)
+
+- **Context:** Vinicius tried the app on his phone and asked if it could hold the time of an appointment, and order the day by it. A task only had a date, so "Dentist at 2:30 PM" lived in the title.
+- **Decision:** A new optional `dueTime` ("HH:MM", 24 hour clock), stored as text next to `due_date`. It needs a date: the API refuses a time alone, and clearing the date clears the time. Inside a day, tasks with a time come first, earliest first, then the untimed ones in the order the user picked. The time shows in the reader's own clock style. The Up next rule does not change. Voice reads clear clock talk only ("3pm", "15:30", "às 14h"); "study 2h" stays a title.
+- **Cost:** No time zones: 2:30 PM is the user's own clock, so a trip to another zone does not move it. No reminders or notifications yet, and no duration or end time, so it is not a calendar. Text instead of the `TIME` type means the database cannot do time math on it; the API checks the format instead.
+- **Decided by:** Vinicius (card "Sim, hora opcional"), built by Claude Code
