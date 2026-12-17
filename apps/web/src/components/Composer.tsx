@@ -247,7 +247,12 @@ export function Composer({
           <button
             type="button"
             className="chip chip-suggest"
-            onClick={() => setArea(suggested)}
+            onClick={() => {
+              setArea(suggested);
+              // The chip goes away once used; keep focus in the form, or
+              // the composer folds on phones.
+              titleRef.current?.focus();
+            }}
             aria-label={`Use the suggested area: ${AREA_LABELS[suggested]}`}
           >
             {AREA_LABELS[suggested]}?
