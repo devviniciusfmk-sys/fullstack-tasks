@@ -1,8 +1,10 @@
-import { CalendarDays, Plus, Repeat } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { CalendarDays, Mic, Plus, Repeat } from "lucide-react";
+import { type FormEvent, useRef, useState } from "react";
 import { dateAfter, todayString } from "../dueDates";
+import { useSpeech } from "../hooks/useSpeech";
 import type { NewTaskInput } from "../hooks/useTasks";
 import type { RepeatRule, TaskPriority } from "../types";
+import { parseSpokenTask } from "../voiceTask";
 
 const PRIORITIES: TaskPriority[] = ["low", "medium", "high"];
 const PRIORITY_NAMES: Record<TaskPriority, string> = { low: "Low", medium: "Medium", high: "High" };
@@ -39,10 +41,25 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const today = todayString();
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  // Voice: the sentence fills the draft, and the user checks it and presses
+  // Enter. Nothing is saved without that look, because speech can mishear.
+  const speech = useSpeech((text) => {
+    const spoken = parseSpokenTask(text);
+    setTitle(spoken.title);
+    if (spoken.priority) setPriority(spoken.priority);
+    if (spoken.dueDate) setDueDate(spoken.dueDate);
+    if (spoken.repeat) setRepeat(spoken.repeat);
+    setOpen(true);
+    titleRef.current?.focus();
+  });
 
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
-    if (title.trim() === "" || busy) return;
+    // While the mic listens the field shows the spoken words, not the draft,
+    // so saving now would save something the user cannot see.
+    if (title.trim() === "" || busy || speech.listening) return;
     setBusy(true);
     try {
       const saved = await onCreate({
@@ -89,15 +106,38 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
         </label>
         <input
           id="new-title"
+          ref={titleRef}
           className="composer-title"
-          value={title}
+          value={speech.listening ? speech.interim : title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Add a task — press Enter to save"
+          placeholder={
+            speech.listening
+              ? "Listening… say the task, a day and a priority"
+              : "Add a task — press Enter to save"
+          }
           maxLength={200}
           autoComplete="off"
+          readOnly={speech.listening}
         />
+        {speech.supported ? (
+          <button
+            type="button"
+            className={`icon-btn mic${speech.listening ? " is-listening" : ""}`}
+            aria-pressed={speech.listening}
+            aria-label={speech.listening ? "Stop listening" : "Add a task by voice"}
+            title="Add by voice"
+            onClick={speech.listening ? speech.stop : speech.start}
+          >
+            <Mic className="i ia-pop" aria-hidden="true" />
+          </button>
+        ) : null}
         <kbd title="Shortcut: N">N</kbd>
       </div>
+      {speech.error ? (
+        <p role="status" className="composer-voice-error">
+          {speech.error}
+        </p>
+      ) : null}
       <div className="composer-desc">
         <label htmlFor="new-description" className="sr-only">
           Notes
@@ -162,7 +202,11 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
           {REPEAT_NAMES[repeat]}
         </button>
         <span className="spacer" />
-        <button type="submit" className="btn btn-primary" disabled={title.trim() === "" || busy}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={title.trim() === "" || busy || speech.listening}
+        >
           Add task
         </button>
       </div>

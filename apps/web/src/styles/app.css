@@ -1940,3 +1940,48 @@ kbd {
   width: 24px;
   height: 24px;
 }
+
+/* Voice input */
+
+.mic {
+  position: relative;
+  flex: none;
+}
+
+.mic.is-listening {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mic.is-listening::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  animation: mic-pulse 1.2s var(--ease-out, ease-out) infinite;
+}
+
+@keyframes mic-pulse {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic.is-listening::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.composer-voice-error {
+  padding: 0 12px 8px 40px;
+  color: var(--danger);
+  font-size: 13px;
+}
