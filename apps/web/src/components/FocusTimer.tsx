@@ -26,6 +26,7 @@ import {
   tickFocus,
 } from "../focusTimer";
 import type { Task } from "../types";
+import { FocusMusic } from "./FocusMusic";
 
 interface FocusTimerProps {
   task: Task;
@@ -359,6 +360,8 @@ export function FocusTimer({
           Close
         </button>
       </div>
+
+      <FocusMusic />
     </section>
   );
 }
