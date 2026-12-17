@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { fetchFeatures, type SavedAuth } from "../api";
+import { fetchFeatures, type SavedAuth, transcribeClip } from "../api";
 import { todayString } from "../dueDates";
 import { readFocusCounts } from "../focusTimer";
 import { useShortcuts } from "../hooks/useShortcuts";
@@ -97,13 +97,17 @@ export function Workspace({
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [focusTask, setFocusTask] = useState<Task | null>(null);
   const [photoAvailable, setPhotoAvailable] = useState(false);
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const closePhoto = useCallback(() => setPhotoOpen(false), []);
 
   // Photo import needs a vision key on the server; hide the camera without it.
   useEffect(() => {
     fetchFeatures()
-      .then((f) => setPhotoAvailable(f.photoImport))
+      .then((f) => {
+        setPhotoAvailable(f.photoImport);
+        setVoiceAvailable(f.voiceTranscribe === true);
+      })
       .catch(() => setPhotoAvailable(false));
   }, []);
   const [focusExpanded, setFocusExpanded] = useState(false);
@@ -437,6 +441,7 @@ export function Workspace({
               onCreate={data.create}
               defaultDueDate={view === "today" ? today : null}
               onPhoto={photoAvailable ? () => setPhotoOpen(true) : undefined}
+              onTranscribe={voiceAvailable ? transcribeClip : undefined}
             />
           ) : null}
 

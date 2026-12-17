@@ -27,6 +27,8 @@ interface ComposerProps {
   defaultDueDate?: string | null;
   /** Opens "Tasks from a photo". Left out when the server has no vision key. */
   onPhoto?: () => void;
+  /** Server speech to text, used only where the browser has no speech engine. */
+  onTranscribe?: (clip: Blob) => Promise<string>;
 }
 
 /**
@@ -34,7 +36,12 @@ interface ComposerProps {
  * are one click each, as chips under the title, so adding a task never
  * needs a form with five fields.
  */
-export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerProps) {
+export function Composer({
+  onCreate,
+  defaultDueDate = null,
+  onPhoto,
+  onTranscribe,
+}: ComposerProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
@@ -55,7 +62,7 @@ export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerP
     if (spoken.repeat) setRepeat(spoken.repeat);
     setOpen(true);
     titleRef.current?.focus();
-  });
+  }, onTranscribe);
 
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
