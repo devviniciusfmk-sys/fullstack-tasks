@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { dateAfter, todayString } from "../dueDates";
 import { Composer } from "./Composer";
@@ -86,6 +86,51 @@ describe("Composer", () => {
       "true",
     );
     expect(onCreate).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the draft when the mic fails mid-sentence, and blocks saving while it listens", async () => {
+    // Interim guess first, then a network error: nothing should change.
+    let recognizer: {
+      onresult: ((e: unknown) => void) | null;
+      onerror: ((e: unknown) => void) | null;
+      onend: (() => void) | null;
+    } | null = null;
+    class FakeRecognition {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        recognizer = this;
+      }
+      stop() {}
+      abort() {}
+    }
+    vi.stubGlobal("webkitSpeechRecognition", FakeRecognition);
+    const onCreate = vi.fn().mockResolvedValue(true);
+    render(<Composer onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Old draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add a task by voice" }));
+
+    act(() => {
+      recognizer?.onresult?.({
+        resultIndex: 0,
+        results: [{ isFinal: false, 0: { transcript: "call the" } }],
+      });
+    });
+    expect(screen.getByRole("button", { name: "Add task" })).toBeDisabled();
+    fireEvent.submit(screen.getByRole("form", { name: "Add a task" }));
+    expect(onCreate).not.toHaveBeenCalled();
+
+    act(() => {
+      recognizer?.onerror?.({ error: "network" });
+      recognizer?.onend?.();
+    });
+    expect(screen.getByLabelText("Task title")).toHaveValue("Old draft");
+    expect(screen.getByRole("status")).toHaveTextContent(/internet connection/);
     vi.unstubAllGlobals();
   });
 });

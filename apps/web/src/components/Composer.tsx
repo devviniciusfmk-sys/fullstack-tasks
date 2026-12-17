@@ -57,7 +57,9 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
 
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
-    if (title.trim() === "" || busy) return;
+    // While the mic listens the field shows the spoken words, not the draft,
+    // so saving now would save something the user cannot see.
+    if (title.trim() === "" || busy || speech.listening) return;
     setBusy(true);
     try {
       const saved = await onCreate({
@@ -200,7 +202,11 @@ export function Composer({ onCreate, defaultDueDate = null }: ComposerProps) {
           {REPEAT_NAMES[repeat]}
         </button>
         <span className="spacer" />
-        <button type="submit" className="btn btn-primary" disabled={title.trim() === "" || busy}>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={title.trim() === "" || busy || speech.listening}
+        >
           Add task
         </button>
       </div>
