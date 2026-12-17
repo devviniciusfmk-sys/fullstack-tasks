@@ -4,7 +4,6 @@ import { createApp } from "./app.js";
 import {
   cleanDrafts,
   createPhotoReader,
-  DailyLimit,
   isImageDataUrl,
   OpenRouterPhotoReader,
   type PhotoReader,
@@ -13,6 +12,7 @@ import {
 } from "./photo.js";
 import { MemoryTaskStore } from "./store.js";
 import { MemoryTokenStore } from "./tokens.js";
+import { MemoryDailyLimit } from "./usage.js";
 import { MemoryUserStore } from "./users.js";
 
 // Small but real-looking images: the right first bytes, valid Base64.
@@ -68,7 +68,7 @@ describe("POST /api/tasks/from-photo", () => {
 
   it("answers 503 when the server has no key, and says so in /api/features", async () => {
     const { app, auth } = await setup(null);
-    expect((await request(app).get("/api/features")).body).toEqual({ photoImport: false });
+    expect((await request(app).get("/api/features")).body).toMatchObject({ photoImport: false });
     const res = await request(app).post("/api/tasks/from-photo").set(auth).send({ image: IMAGE });
     expect(res.status).toBe(503);
   });
@@ -191,13 +191,13 @@ describe("photo helpers", () => {
     expect(JSON.parse(fetchImpl.mock.calls[1][1].body).model).toBe("b:free");
   });
 
-  it("resets the daily limit on a new day", () => {
+  it("resets the daily limit on a new day", async () => {
     let now = new Date("2026-12-16T10:00:00Z");
-    const limit = new DailyLimit(1, () => now);
-    expect(limit.take(1)).toBe(true);
-    expect(limit.take(1)).toBe(false);
-    expect(limit.take(2)).toBe(true);
+    const limit = new MemoryDailyLimit(1, () => now);
+    expect(await limit.take(1)).toBe(true);
+    expect(await limit.take(1)).toBe(false);
+    expect(await limit.take(2)).toBe(true);
     now = new Date("2026-12-17T00:01:00Z");
-    expect(limit.take(1)).toBe(true);
+    expect(await limit.take(1)).toBe(true);
   });
 });

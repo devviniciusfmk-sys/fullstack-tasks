@@ -21,6 +21,12 @@ services:
         sync: false
       - key: PHOTO_DAILY_LIMIT
         value: "10"
+      # Voice on the server (D16), only for browsers without their own
+      # speech engine. Without a key those browsers just hide the mic.
+      - key: GROQ_API_KEY
+        sync: false
+      - key: VOICE_DAILY_LIMIT
+        value: "30"
     healthCheckPath: /health
 
 # The old Render database (fullstack-tasks-db) is no longer used.

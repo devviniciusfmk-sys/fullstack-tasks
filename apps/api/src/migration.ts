@@ -109,6 +109,21 @@ CREATE TABLE IF NOT EXISTS access_tokens (
 CREATE INDEX IF NOT EXISTS access_tokens_user_id_idx ON access_tokens (user_id);
 `;
 
+/**
+ * The same SQL as migrations/010_add_usage_counts.sql. Daily caps for photo
+ * reads and voice clips, kept in the database so a restart does not reset
+ * them. One row per account, kind and UTC day.
+ */
+const MIGRATION_010 = `
+CREATE TABLE IF NOT EXISTS usage_counts (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  day DATE NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (user_id, kind, day)
+);
+`;
+
 export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "001_create_tasks", sql: MIGRATION_001 },
   { name: "002_add_users", sql: MIGRATION_002 },
@@ -119,6 +134,7 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "007_add_completed_at", sql: MIGRATION_007 },
   { name: "008_add_deleted_at", sql: MIGRATION_008 },
   { name: "009_add_access_tokens", sql: MIGRATION_009 },
+  { name: "010_add_usage_counts", sql: MIGRATION_010 },
 ];
 
 /** Runs every migration in order. Safe to run twice: each one is idempotent. */

@@ -27,6 +27,8 @@ interface ComposerProps {
   defaultDueDate?: string | null;
   /** Opens "Tasks from a photo". Left out when the server has no vision key. */
   onPhoto?: () => void;
+  /** Server speech to text, used only where the browser has no speech engine. */
+  onTranscribe?: (clip: Blob) => Promise<string>;
 }
 
 /**
@@ -34,7 +36,12 @@ interface ComposerProps {
  * are one click each, as chips under the title, so adding a task never
  * needs a form with five fields.
  */
-export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerProps) {
+export function Composer({
+  onCreate,
+  defaultDueDate = null,
+  onPhoto,
+  onTranscribe,
+}: ComposerProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
@@ -55,7 +62,7 @@ export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerP
     if (spoken.repeat) setRepeat(spoken.repeat);
     setOpen(true);
     titleRef.current?.focus();
-  });
+  }, onTranscribe);
 
   async function handleSubmit(event: FormEvent): Promise<void> {
     event.preventDefault();
@@ -127,6 +134,7 @@ export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerP
             className={`icon-btn mic${speech.listening ? " is-listening" : ""}`}
             aria-pressed={speech.listening}
             aria-label={speech.listening ? "Stop listening" : "Add a task by voice"}
+            aria-describedby={speech.recordMode ? "voice-note" : undefined}
             title="Add by voice"
             onClick={speech.listening ? speech.stop : speech.start}
           >
@@ -146,6 +154,14 @@ export function Composer({ onCreate, defaultDueDate = null, onPhoto }: ComposerP
         ) : null}
         <kbd title="Shortcut: N">N</kbd>
       </div>
+      {speech.recordMode ? (
+        // Said before the first tap, not after: in this browser the voice
+        // leaves the device.
+        <p id="voice-note" className="composer-voice-note">
+          Voice here records up to 15 seconds and sends it to Groq, a speech service, to turn it
+          into text. Nothing is kept.
+        </p>
+      ) : null}
       {speech.error ? (
         <p role="status" className="composer-voice-error">
           {speech.error}

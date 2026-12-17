@@ -260,9 +260,23 @@ export async function revokeAccessToken(id: number): Promise<void> {
 }
 
 /** Optional features of this API server (for example photo import needs a key on the server). */
-export async function fetchFeatures(): Promise<{ photoImport: boolean }> {
+export async function fetchFeatures(): Promise<{
+  photoImport: boolean;
+  voiceTranscribe?: boolean;
+}> {
   const res = await fetch(`${API_URL}/api/features`);
-  return handle<{ photoImport: boolean }>(res);
+  return handle<{ photoImport: boolean; voiceTranscribe?: boolean }>(res);
+}
+
+/** Sends a short voice clip to the API, which turns it into text. Nothing is saved. */
+export async function transcribeClip(clip: Blob): Promise<string> {
+  const lang = encodeURIComponent(navigator.language || "en");
+  const res = await fetch(`${API_URL}/api/tasks/from-voice?lang=${lang}`, {
+    method: "POST",
+    headers: { "Content-Type": clip.type || "audio/webm", ...authHeaders() },
+    body: clip,
+  });
+  return (await handle<{ text: string }>(res)).text;
 }
 
 export interface TaskDraft {
