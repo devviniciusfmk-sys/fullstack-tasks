@@ -2076,6 +2076,7 @@ kbd {
      same place with or without the filters. */
   .view-tools {
     flex-basis: 100%;
+    flex-wrap: wrap;
     margin-left: 0;
   }
 
