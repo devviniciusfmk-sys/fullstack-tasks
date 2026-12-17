@@ -50,6 +50,21 @@ for (const theme of ["light", "dark"]) {
       .first()
       .click();
     await page.screenshot({ path: `${OUT}/focus-timer.png` });
+    // Next 7 days as a grid of day columns, on a fresh page (no timer).
+    const week = await newPage(desktop);
+    await openDemo(week);
+    await week
+      .getByRole("navigation", { name: "Views" })
+      .getByRole("button", { name: "Next 7 days" })
+      .click();
+    await week.getByRole("button", { name: "Grid" }).click();
+    await week.locator(".week-col").first().waitFor();
+    await week.screenshot({ path: `${OUT}/week-grid.png` });
+    await week.getByRole("button", { name: "List" }).click();
+    // The composer suggests an area from the title; nothing is saved yet.
+    await week.getByLabel("Task title").click();
+    await week.getByLabel("Task title").fill("Pay the electricity bill");
+    await week.locator(".composer").screenshot({ path: `${OUT}/area-suggestion.png` });
   }
   const phone = await newPage({ width: 390, height: 844 }, theme, 2);
   await openDemo(phone);
