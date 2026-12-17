@@ -19,8 +19,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     );
   }
   const apiUrl = (env.NEXTUP_API_URL?.trim() || DEFAULT_API_URL).replace(/\/+$/, "");
-  if (!/^https?:\/\//.test(apiUrl)) {
-    throw new ConfigError("NEXTUP_API_URL must start with http:// or https://.");
+  let url: URL;
+  try {
+    url = new URL(apiUrl);
+  } catch {
+    throw new ConfigError("NEXTUP_API_URL is not a valid URL.");
+  }
+  // The token travels in a header on every call. Over plain HTTP anyone on
+  // the network could read it, so HTTP is only allowed to this machine.
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
+    throw new ConfigError(
+      "NEXTUP_API_URL must use https:// (plain http:// only works for localhost).",
+    );
   }
   // The free Render API sleeps when idle and can take ~50 s to wake up.
   const requestTimeoutMs = Number(env.NEXTUP_TIMEOUT_MS) || 60_000;

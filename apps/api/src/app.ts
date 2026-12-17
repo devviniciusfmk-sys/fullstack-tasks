@@ -1,7 +1,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 import { getJwtSecret, requireAuth } from "./auth.js";
-import { createPhotoReader, DailyLimit, type PhotoReader } from "./photo.js";
+import { createPhotoReader, DailyLimit, type PhotoReader, parseDailyLimit } from "./photo.js";
 import { authRouter } from "./routes/auth.js";
 import { demoRouter } from "./routes/demo.js";
 import { photoRouter } from "./routes/photo.js";
@@ -21,7 +21,7 @@ export function createApp(
   const app = express();
   app.use(cors());
   // Before the global JSON parser: photos need a bigger body limit.
-  const photoLimit = new DailyLimit(Number(process.env.PHOTO_DAILY_LIMIT) || 10);
+  const photoLimit = new DailyLimit(parseDailyLimit(process.env.PHOTO_DAILY_LIMIT));
   app.use(
     "/api/tasks/from-photo",
     requireAuth(jwtSecret, tokenStore),

@@ -98,14 +98,14 @@ Format: context → decision → cost.
 ## D14 · Photo to tasks with a vision model on the server (2026-12-16)
 
 - **Context:** Appointments and bills often arrive on paper or as a picture. Typing them is the step people skip. Vinicius asked for "a photo that pulls out the appointment", with the AI in the backend so it stays his product and not the user's own AI.
-- **Decision:** `POST /api/tasks/from-photo` sends a resized JPEG (max 1600 px, done in the browser) to OpenRouter with a JSON schema for up to 5 drafts. The default model is `openrouter/free`, a router that picks a free model that can read images; `PHOTO_MODELS` can list others, tried in order. Paid models are refused unless `ALLOW_PAID_MODELS=1`. Each account can read 10 photos a day (in memory, reset on restart). The API cleans every draft before returning it and never saves; the app shows a review list.
+- **Decision:** `POST /api/tasks/from-photo` sends a resized JPEG (max 1600 px, done in the browser) to OpenRouter with a JSON schema for up to 5 drafts. The default model is `openrouter/free`, a router that picks a free model that can read images; `PHOTO_MODELS` can list others, tried in order. Paid models are refused unless `ALLOW_PAID_MODELS=1`. Each account can read 10 photos a day (in memory, reset on restart). The API checks the image bytes before using the limit, cleans every draft before returning it and never saves; the app shows a review list with nothing ticked, and says before upload that the photo goes to OpenRouter. `openrouter/free` is allowed although it has no `:free` suffix, because it is OpenRouter's router over free models only.
 - **Cost:** Free models are slower and less reliable than paid ones, and the router may pick a weaker model. The photo goes to OpenRouter and the model's provider. The daily count resets when the free API restarts. The real model was not called from my build machine (its network blocks OpenRouter); tests stub it.
 - **Decided by:** Claude Code, asked for by Vinicius
 
 ## D15 · Focus music with the Spotify embed, not the Web API (2026-12-16)
 
 - **Context:** Vinicius asked for Spotify in the app. Music fits the focus timer.
-- **Decision:** The Spotify embed player (an iframe) with a link the user pastes. No Spotify app, no OAuth, no keys. The parser only accepts `open.spotify.com` links and `spotify:` URIs.
-- **Cost:** No "play my liked songs" or control from NextUp's buttons. A new app on the Spotify Web API stays in development mode (5 users) until Spotify approves it, and playback control needs Premium, so that path does not fit a public demo. Without a Spotify login in the browser the embed plays 30-second previews.
+- **Decision:** The Spotify embed player (an iframe) with a link the user pastes. No Spotify app, no OAuth, no keys. The parser only accepts `open.spotify.com` links and `spotify:` URIs. The iframe is sandboxed and has no clipboard permission, so a page inside it can do less if Spotify ever served something bad.
+- **Cost:** No "play my liked songs" or control from NextUp's buttons. A new app on the Spotify Web API stays in development mode (5 users) until Spotify approves it, and playback control needs Premium, so that path does not fit a public demo. Without a Spotify login in the browser the embed plays 30-second previews. The sandbox may block a Spotify feature I did not test from my build machine (its network blocks Spotify); the preview deploy is where real playback gets checked.
 - **Decided by:** Claude Code, asked for by Vinicius
 

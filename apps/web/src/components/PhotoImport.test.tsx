@@ -32,7 +32,9 @@ describe("PhotoImport", () => {
     expect(await screen.findByRole("list", { name: "Suggested tasks" })).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: 'Add "Bring the X-ray"' }));
+    // Nothing is ticked at first: the user picks after reading.
+    expect(screen.getByRole("button", { name: "Add 0 tasks" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: 'Add "Dentist appointment"' }));
     fireEvent.change(screen.getByLabelText("Title of suggestion 1"), {
       target: { value: "Dentist at 14:30" },
     });
@@ -47,6 +49,11 @@ describe("PhotoImport", () => {
       dueDate: "2026-12-18",
       repeat: "none",
     });
+  });
+
+  it("says where the photo goes before the user picks one", () => {
+    render(<PhotoImport onCreate={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText(/sent to OpenRouter/)).toBeInTheDocument();
   });
 
   it("shows the API error and lets the user try again", async () => {

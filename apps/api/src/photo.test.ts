@@ -5,15 +5,21 @@ import {
   cleanDrafts,
   createPhotoReader,
   DailyLimit,
+  isImageDataUrl,
   OpenRouterPhotoReader,
   type PhotoReader,
+  parseDailyLimit,
   parseModelJson,
 } from "./photo.js";
 import { MemoryTaskStore } from "./store.js";
 import { MemoryTokenStore } from "./tokens.js";
 import { MemoryUserStore } from "./users.js";
 
-const IMAGE = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+// Small but real-looking images: the right first bytes, valid Base64.
+const jpegBytes = Buffer.concat([Buffer.from("ffd8ffe000104a464946", "hex"), Buffer.alloc(8)]);
+const IMAGE = `data:image/jpeg;base64,${jpegBytes.toString("base64")}`;
+const PNG = `data:image/png;base64,${Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), Buffer.alloc(8)]).toString("base64")}`;
+const WEBP = `data:image/webp;base64,${Buffer.from("RIFF\0\0\0\0WEBPVP8 ", "latin1").toString("base64")}`;
 
 async function setup(reader: PhotoReader | null) {
   const app = createApp(
@@ -67,6 +73,42 @@ describe("POST /api/tasks/from-photo", () => {
     expect(res.status).toBe(503);
   });
 
+  it("rejects fake images before using the limit or calling the model", async () => {
+    const read = vi.fn().mockResolvedValue([]);
+    const { app, auth } = await setup({ read });
+    const fakes = [
+      PNG.replace("data:image/png", "data:image/jpeg"), // PNG bytes labelled as JPEG
+      "data:image/jpeg;base64,not*base64",
+      "data:image/jpeg;base64,/9j/4AAQ", // too short to be an image
+      `data:image/jpeg;base64,${Buffer.from("hello, this is text").toString("base64")}`,
+    ];
+    for (const image of fakes) {
+      const res = await request(app).post("/api/tasks/from-photo").set(auth).send({ image });
+      expect(res.status).toBe(400);
+    }
+    expect(read).not.toHaveBeenCalled();
+    // The limit was not touched: 10 real reads still work.
+    for (let i = 0; i < 10; i++) {
+      const ok = await request(app).post("/api/tasks/from-photo").set(auth).send({ image: IMAGE });
+      expect(ok.status).toBe(200);
+    }
+  });
+
+  it("sends the server's date when the client's date is not a real day", async () => {
+    const read = vi.fn().mockResolvedValue([]);
+    const { app, auth } = await setup({ read });
+    await request(app)
+      .post("/api/tasks/from-photo")
+      .set(auth)
+      .send({ image: IMAGE, today: "2026-02-30" });
+    expect(read.mock.calls[0][1]).not.toBe("2026-02-30");
+    await request(app)
+      .post("/api/tasks/from-photo")
+      .set(auth)
+      .send({ image: IMAGE, today: "2028-02-29" });
+    expect(read.mock.calls[1][1]).toBe("2028-02-29");
+  });
+
   it("stops after the daily limit", async () => {
     const { app, auth } = await setup({ read: vi.fn().mockResolvedValue([]) });
     for (let i = 0; i < 10; i++) {
@@ -92,6 +134,21 @@ describe("photo helpers", () => {
       { title: "Call Ana", dueDate: "2026-12-20", priority: "low", notes: "about the lease" },
     ]);
     expect(cleanDrafts(null)).toEqual([]);
+  });
+
+  it("accepts the three image formats by their bytes", () => {
+    expect(isImageDataUrl(IMAGE)).toBe(true);
+    expect(isImageDataUrl(PNG)).toBe(true);
+    expect(isImageDataUrl(WEBP)).toBe(true);
+    expect(isImageDataUrl(WEBP.replace("image/webp", "image/png"))).toBe(false);
+  });
+
+  it("reads PHOTO_DAILY_LIMIT strictly", () => {
+    expect(parseDailyLimit(undefined)).toBe(10);
+    expect(parseDailyLimit("25")).toBe(25);
+    for (const bad of ["0", "-3", "2.5", "Infinity", "lots", "1e9"]) {
+      expect(() => parseDailyLimit(bad)).toThrow(/PHOTO_DAILY_LIMIT/);
+    }
   });
 
   it("reads JSON even inside a code fence", () => {

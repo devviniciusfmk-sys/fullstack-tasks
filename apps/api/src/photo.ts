@@ -26,10 +26,45 @@ export class PhotoReaderError extends Error {}
 
 export const MAX_DRAFTS = 5;
 export const MAX_IMAGE_CHARS = 4_000_000; // a data URL of about 3 MB
-const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 
+/** The first bytes of each format, so a renamed file is caught. */
+function hasSignature(type: string, bytes: Buffer): boolean {
+  if (type === "jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (type === "png") return bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
+  // webp: "RIFF" .... "WEBP"
+  return bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WEBP";
+}
+
+/**
+ * A JPEG, PNG or WebP data URL whose Base64 is valid and whose bytes really
+ * start like that format. Checked before the daily limit is used and before
+ * the provider is called, so junk costs nothing.
+ */
 export function isImageDataUrl(value: unknown): value is string {
-  return typeof value === "string" && value.length <= MAX_IMAGE_CHARS && IMAGE_RE.test(value);
+  if (typeof value !== "string" || value.length > MAX_IMAGE_CHARS) return false;
+  const match = IMAGE_RE.exec(value);
+  if (!match) return false;
+  const [, type, base64] = match;
+  if (base64.length % 4 !== 0) return false;
+  const bytes = Buffer.from(base64, "base64");
+  // Re-encoding must give the same text, or the Base64 was not clean.
+  if (bytes.toString("base64") !== base64) return false;
+  return bytes.length >= 12 && hasSignature(type, bytes);
+}
+
+/**
+ * PHOTO_DAILY_LIMIT: unset means 10. Anything else must be a whole number
+ * from 1 to 1000; a typo stops the server at start instead of silently
+ * removing the limit.
+ */
+export function parseDailyLimit(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === "") return 10;
+  const n = Number(raw);
+  if (!Number.isSafeInteger(n) || n < 1 || n > 1000) {
+    throw new Error(`PHOTO_DAILY_LIMIT must be a whole number from 1 to 1000, got "${raw}".`);
+  }
+  return n;
 }
 
 export function buildPrompt(today: string): string {
@@ -108,7 +143,11 @@ export function parseModelJson(text: string): unknown {
   }
 }
 
-/** Only free models, unless ALLOW_PAID_MODELS=1: the key must never spend money by accident. */
+/**
+ * Only free models, unless ALLOW_PAID_MODELS=1: the key must never spend
+ * money by accident. "openrouter/free" is the one exception to the ":free"
+ * suffix: it is OpenRouter's router that only picks among free models.
+ */
 export function isFreeModel(model: string): boolean {
   return model.endsWith(":free") || model === "openrouter/free";
 }

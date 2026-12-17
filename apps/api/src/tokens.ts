@@ -24,7 +24,18 @@ export interface AccessToken {
 }
 
 export interface TokenStore {
-  create(userId: number, name: string, tokenHash: string, prefix: string): Promise<AccessToken>;
+  /**
+   * Saves a token unless the user already has `max`. Returns null when the
+   * user is at the limit. The count and the insert happen together, so two
+   * requests at the same time cannot both take the last slot.
+   */
+  create(
+    userId: number,
+    name: string,
+    tokenHash: string,
+    prefix: string,
+    max: number,
+  ): Promise<AccessToken | null>;
   listByUser(userId: number): Promise<AccessToken[]>;
   /** Finds the owner of a token by its hash and stamps last_used_at. */
   useToken(tokenHash: string): Promise<number | null>;
@@ -45,7 +56,10 @@ export class MemoryTokenStore implements TokenStore {
   private rows: (AccessToken & { tokenHash: string })[] = [];
   private nextId = 1;
 
-  async create(userId: number, name: string, tokenHash: string, prefix: string) {
+  // Node runs this method without awaiting in between, so the count and
+  // the push cannot interleave with another request.
+  async create(userId: number, name: string, tokenHash: string, prefix: string, max: number) {
+    if (this.rows.filter((r) => r.userId === userId).length >= max) return null;
     const row = {
       id: this.nextId++,
       userId,
@@ -86,14 +100,35 @@ function publicToken(row: AccessToken & { tokenHash: string }): AccessToken {
 export class PgTokenStore implements TokenStore {
   constructor(private pool: Pool) {}
 
-  async create(userId: number, name: string, tokenHash: string, prefix: string) {
-    const { rows } = await this.pool.query(
-      `INSERT INTO access_tokens (user_id, name, token_hash, prefix)
-       VALUES ($1, $2, $3, $4)
-       RETURNING id, user_id, name, prefix, created_at, last_used_at`,
-      [userId, name, tokenHash, prefix],
-    );
-    return rowToToken(rows[0]);
+  async create(userId: number, name: string, tokenHash: string, prefix: string, max: number) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Lock the user's row: a second create for the same user waits here
+      // until this one commits, then counts again.
+      await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+      const { rows: count } = await client.query(
+        "SELECT count(*)::int AS n FROM access_tokens WHERE user_id = $1",
+        [userId],
+      );
+      if (count[0].n >= max) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const { rows } = await client.query(
+        `INSERT INTO access_tokens (user_id, name, token_hash, prefix)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, user_id, name, prefix, created_at, last_used_at`,
+        [userId, name, tokenHash, prefix],
+      );
+      await client.query("COMMIT");
+      return rowToToken(rows[0]);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async listByUser(userId: number) {
