@@ -143,7 +143,19 @@ describe("nextup-mcp", () => {
 describe("config", () => {
   it("needs an nxt_ token and trims the API URL", () => {
     expect(() => loadConfig({})).toThrow(/NEXTUP_TOKEN is missing/);
-    const config = loadConfig({ NEXTUP_TOKEN: "nxt_abc", NEXTUP_API_URL: "http://x.test/" });
-    expect(config.apiUrl).toBe("http://x.test");
+    const config = loadConfig({ NEXTUP_TOKEN: "nxt_abc", NEXTUP_API_URL: "https://x.test/" });
+    expect(config.apiUrl).toBe("https://x.test");
+  });
+
+  it("refuses plain http except to this machine, so the token never crosses the network in clear", () => {
+    const token = { NEXTUP_TOKEN: "nxt_abc" };
+    expect(() => loadConfig({ ...token, NEXTUP_API_URL: "http://api.example.com" })).toThrow(
+      /https/,
+    );
+    expect(() => loadConfig({ ...token, NEXTUP_API_URL: "ftp://x.test" })).toThrow(/https/);
+    expect(() => loadConfig({ ...token, NEXTUP_API_URL: "not a url" })).toThrow(/valid URL/);
+    for (const local of ["http://localhost:3001", "http://127.0.0.1:3001", "http://[::1]:3001"]) {
+      expect(loadConfig({ ...token, NEXTUP_API_URL: local }).apiUrl).toBe(local);
+    }
   });
 });

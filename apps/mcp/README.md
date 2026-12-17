@@ -56,7 +56,7 @@ env = { NEXTUP_TOKEN = "nxt_...", NEXTUP_API_URL = "https://fullstack-tasks-api.
 | Variable | Default | |
 |---|---|---|
 | `NEXTUP_TOKEN` | none, required | A personal access token (`nxt_...`) |
-| `NEXTUP_API_URL` | `https://fullstack-tasks-api.onrender.com` | Your API, e.g. `http://localhost:3001` in dev |
+| `NEXTUP_API_URL` | `https://fullstack-tasks-api.onrender.com` | Your API. Must be `https://`; `http://` only for localhost (e.g. `http://localhost:3001` in dev) |
 | `NEXTUP_TIMEOUT_MS` | `60000` | The free API can take ~50 s to wake up |
 
 ## Safety

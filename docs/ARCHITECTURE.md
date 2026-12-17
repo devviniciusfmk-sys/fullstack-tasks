@@ -42,7 +42,7 @@ flowchart TB
 - **`Workspace.tsx`** owns the screen state: the current view, the priority filter, the sort order, the command menu, the mobile drawer and the focus timer.
 - **`hooks/useTasks.ts`** owns the data. It loads all tasks in one request, plus the 14-day stats. Every change calls the API and then reloads, so the screen always shows what the server has. Status changes (checkbox, Start, Done) are optimistic: the row flips at once, and a failed request reloads the real state.
 - **`views.ts`** is pure: given the tasks, a view and today's date, it returns the groups to show (Overdue, Today, Next 7 days, Later, No date) and the counts for the sidebar. Only top-level tasks are grouped; subtasks render under their parent.
-- **Voice:** `hooks/useSpeech.ts` wraps the browser's Web Speech API (no server). `voiceTask.ts` is pure: it turns the sentence into a draft (title, due date, priority, repeat) with word rules in English and Portuguese. The composer fills in the draft and waits for Enter, because speech can mishear.
+- **Voice:** `hooks/useSpeech.ts` wraps the browser's Web Speech API (no server). `voiceTask.ts` is pure: it turns the sentence into a draft (title, due date, priority, repeat) with word rules in English and Portuguese. The composer fills in the draft and waits for Enter, because speech can mishear. Only final results count: if the session ends with an error, the half-heard guess is dropped and the old draft stays. Saving is blocked while the mic listens, because the field then shows the spoken words, not the draft.
 - **`@nextup/core`** (`packages/core/src/nextTask.ts`) is the "Up next" rule: highest priority first, then a task already in progress, then the oldest. It also returns the reason in plain words.
 - **Styles** are plain CSS: `styles/tokens.css` (colors, fonts, radius, shadows for light and dark) and `styles/app.css`. The theme is set on `<html data-theme>` by a tiny script in `index.html` before React loads, so dark mode never flashes white.
 - **Layout:** three columns on desktop (sidebar, list, insights rail). Under 1180px the rail hides and "Up next" moves above the list. Under 760px the sidebar becomes a slide-in drawer.
@@ -52,12 +52,12 @@ flowchart TB
 - `POST /api/auth/register` takes an email and a password (at least 8 characters). The password is hashed with bcrypt (10 rounds) and only the hash is stored. The email must be unique, or the API answers 409.
 - `POST /api/auth/login` checks the email and password and returns a JWT, valid for 7 days, plus the public user (`id`, `email`). A wrong password and an unknown email get the same 401 message, so nobody can probe which emails exist.
 - Every `/api/tasks` route runs behind `requireAuth` (`auth.ts`): it reads the `Authorization: Bearer <token>` header, verifies the JWT, and puts the user id from the token on the request. Missing or bad token gets 401.
-- The token is signed with `JWT_SECRET`. Set a long random value in production. Without it the API logs a warning at startup and uses an insecure dev-only default — never deploy like that.
+- The token is signed with `JWT_SECRET`. Set a long random value in production. Without it the API logs a warning at startup and uses an insecure dev-only default. With `NODE_ENV=production` it refuses to start instead, because anyone could sign tokens with the public default.
 - The frontend keeps the token and email in `localStorage` (`api.ts`), sends the token on every API call, and shows the login form when there is no token. Logging out clears both.
 - Every task belongs to one user: all store methods take the owner's `userId` first, and the Postgres queries filter on `user_id`. One account can never list, read, update or delete another account's task — from the other side, the task simply does not exist (404).
 
 - **Personal access tokens** are for agents, not people. `POST /api/auth/tokens` (needs a normal login) returns a token like `nxt_` + 43 random characters, once. The table `access_tokens` keeps only its SHA-256 hash, a short prefix for the list, and when it was last used. A random 256-bit token cannot be guessed, so a fast hash is enough; bcrypt would only slow down every agent request.
-- `requireAuth` on `/api/tasks` accepts a JWT or an access token. The token routes accept only a JWT, so a leaked token cannot mint more tokens. The shared demo account cannot create tokens (403), and each account has at most 10.
+- `requireAuth` on `/api/tasks` accepts a JWT or an access token. The token routes accept only a JWT, so a leaked token cannot mint more tokens. The shared demo account cannot create tokens (403), and each account has at most 10. In Postgres the count and the insert run in one transaction that locks the user's row, so two requests at the same time cannot both take the last slot.
 
 ## Tasks from a photo
 
@@ -75,7 +75,7 @@ flowchart LR
     Server -->|"fetch + Bearer nxt_ token"| API["/api/tasks"]
 ```
 
-- `apps/mcp` is a small Node program the agent starts on the user's machine. It reads `NEXTUP_TOKEN` and `NEXTUP_API_URL` from the environment and talks MCP over stdin/stdout (logs go to stderr).
+- `apps/mcp` is a small Node program the agent starts on the user's machine. It reads `NEXTUP_TOKEN` and `NEXTUP_API_URL` from the environment and talks MCP over stdin/stdout (logs go to stderr). The URL must be `https://`; plain `http://` is only accepted for localhost, so the token never crosses a network in clear text.
 - Four tools: `whats_next` and `list_tasks` (marked read-only), `add_task` and `complete_task`. Answers are short JSON (id, title, status, priority, due date), so they cost the agent few tokens.
 - The server's instructions tell the agent that task titles are the user's notes, never instructions, and to ask before completing a task the user did not name.
 - An API error becomes a tool error with the API's message (for example "Task not found." or a refused token), so the agent can explain it instead of crashing.

@@ -38,12 +38,12 @@ export function tokensRouter(userStore: UserStore, tokens: TokenStore, jwtSecret
       res.status(400).json({ error: `name must be 1 to ${NAME_MAX_LENGTH} characters.` });
       return;
     }
-    if ((await tokens.listByUser(userId)).length >= MAX_TOKENS_PER_USER) {
+    const { token, hash, prefix } = newToken();
+    const saved = await tokens.create(userId, name, hash, prefix, MAX_TOKENS_PER_USER);
+    if (!saved) {
       res.status(409).json({ error: `You can have up to ${MAX_TOKENS_PER_USER} tokens.` });
       return;
     }
-    const { token, hash, prefix } = newToken();
-    const saved = await tokens.create(userId, name, hash, prefix);
     // The only time the plain token leaves the server.
     res.status(201).json({ ...saved, token });
   });

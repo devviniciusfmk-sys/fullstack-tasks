@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { applyMigrations } from "./migration.js";
 import { PgTaskStore } from "./store.js";
-import { PgTokenStore } from "./tokens.js";
+import { hashToken, MAX_TOKENS_PER_USER, PgTokenStore } from "./tokens.js";
 import { PgUserStore } from "./users.js";
 
 // The other API tests use the in-memory stores. This file runs the same
@@ -123,7 +123,7 @@ describe.skipIf(!url)("API on Postgres", () => {
     const { rows } = await pool.query("SELECT token_hash FROM access_tokens WHERE id = $1", [
       created.body.id,
     ]);
-    expect(rows[0].token_hash).not.toBe(created.body.token);
+    expect(rows[0].token_hash).toBe(hashToken(created.body.token));
 
     const viaToken = await request(app).get("/api/tasks").set(bearer(created.body.token));
     expect(viaToken.status).toBe(200);
@@ -131,5 +131,21 @@ describe.skipIf(!url)("API on Postgres", () => {
     await request(app).delete(`/api/auth/tokens/${created.body.id}`).set(bearer(jwt));
     const revoked = await request(app).get("/api/tasks").set(bearer(created.body.token));
     expect(revoked.status).toBe(401);
+  });
+
+  it("keeps the token limit when many creates arrive at once", async () => {
+    const jwt = await newUser();
+    const results = await Promise.all(
+      Array.from({ length: MAX_TOKENS_PER_USER + 5 }, (_, i) =>
+        request(app)
+          .post("/api/auth/tokens")
+          .set(bearer(jwt))
+          .send({ name: `t${i}` }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 201)).toHaveLength(MAX_TOKENS_PER_USER);
+    expect(results.filter((r) => r.status === 409)).toHaveLength(5);
+    const list = await request(app).get("/api/auth/tokens").set(bearer(jwt));
+    expect(list.body).toHaveLength(MAX_TOKENS_PER_USER);
   });
 });
