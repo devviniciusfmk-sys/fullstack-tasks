@@ -183,6 +183,9 @@ describe("Composer", () => {
         fireEvent.click(screen.getByRole("button", { name: "Add a task by voice" }));
       });
       expect(screen.getByRole("button", { name: "Stop listening" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Task title")).toHaveValue(
+        "Listening… tap the mic again to stop. The clip goes to Groq, a speech service, to turn it into text.",
+      );
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Stop listening" }));
       });

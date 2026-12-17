@@ -134,7 +134,9 @@ export function useSpeech(
       }
     };
     recorder.current = rec;
-    setInterim("Listening… tap the mic again when you finish.");
+    setInterim(
+      "Listening… tap the mic again to stop. The clip goes to Groq, a speech service, to turn it into text.",
+    );
     setListening(true);
     rec.start();
   }, []);
