@@ -685,6 +685,32 @@ kbd {
   display: none;
 }
 
+/* Time shows up only after a date: a time with no day means nothing. */
+.chip-time {
+  padding: 0 4px 0 8px;
+}
+
+.chip-time input {
+  width: 76px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  outline: 0;
+}
+
+.chip-time input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.chip-time:focus-within,
+.chip-date:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Area picker: a native select inside a chip, so keyboard and screen
    readers get the real control. */
 .chip-area {
@@ -1020,6 +1046,12 @@ kbd {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.field-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .edit-actions {
@@ -1920,6 +1952,18 @@ kbd {
   text-overflow: ellipsis;
 }
 
+.week-task-time {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+}
+
+.week-task-time + .week-task-text {
+  margin-top: 1px;
+}
+
 .week-task-text {
   display: -webkit-box;
   overflow: hidden;
@@ -1948,6 +1992,8 @@ kbd {
   .week-day {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-start;
+    gap: 2px;
     margin: 0;
   }
 }
@@ -2026,7 +2072,11 @@ kbd {
     padding: 16px 16px 120px;
   }
 
+  /* Tools get their own row under the title, so List/Grid sits in the
+     same place with or without the filters. */
   .view-tools {
+    flex-basis: 100%;
+    flex-wrap: wrap;
     margin-left: 0;
   }
 

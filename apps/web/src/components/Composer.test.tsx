@@ -20,11 +20,43 @@ describe("Composer", () => {
       description: "",
       priority: "high",
       dueDate: dateAfter(1, todayString()),
+      dueTime: null,
       repeat: "daily",
       area: "money",
     });
     // The form resets after saving.
     expect(await screen.findByLabelText("Task title")).toHaveValue("");
+  });
+
+  it("offers a time once there is a date and saves it with the task", async () => {
+    const onCreate = vi.fn().mockResolvedValue(true);
+    render(<Composer onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Dentist" } });
+    expect(screen.queryByLabelText("Time")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
+    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "14:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: dateAfter(1, todayString()), dueTime: "14:30" }),
+    );
+  });
+
+  it("drops the time when the date is taken away", async () => {
+    const onCreate = vi.fn().mockResolvedValue(true);
+    render(<Composer onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Dentist" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
+    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "14:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
+    expect(screen.queryByLabelText("Time")).toBeNull();
+    // Picking a day again does not bring the old time back.
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(screen.getByLabelText("Time")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: null, dueTime: null }),
+    );
   });
 
   it("never saves a suggested area that was not tapped", async () => {

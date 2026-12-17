@@ -105,6 +105,64 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(cleared.body.area).toBeNull();
   });
 
+  it("saves a due time, keeps it on other edits and drops it with the date", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:30" });
+    expect(created.body.dueTime).toBe("14:30");
+    const renamed = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .set(bearer(token))
+      .send({ title: "Dentist checkup" });
+    expect(renamed.body.dueTime).toBe("14:30");
+    const undated = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .set(bearer(token))
+      .send({ dueDate: null });
+    expect(undated.body).toMatchObject({ dueDate: null, dueTime: null });
+  });
+
+  it("never brings a cleared date back when another edit runs at the same time", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:00" });
+    const url = `/api/tasks/${created.body.id}`;
+    for (let round = 0; round < 10; round++) {
+      await request(app)
+        .patch(url)
+        .set(bearer(token))
+        .send({ dueDate: "2026-12-18", dueTime: "14:00" });
+      await Promise.all([
+        request(app)
+          .patch(url)
+          .set(bearer(token))
+          .send({ title: `Dentist ${round}` }),
+        request(app).patch(url).set(bearer(token)).send({ dueDate: null }),
+      ]);
+      const after = await request(app).get("/api/tasks").set(bearer(token));
+      const task = after.body.find((t: { id: number }) => t.id === created.body.id);
+      expect(task).toMatchObject({ title: `Dentist ${round}`, dueDate: null, dueTime: null });
+    }
+  });
+
+  it("refuses a time sent right after the date was cleared", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:00" });
+    const url = `/api/tasks/${created.body.id}`;
+    const cleared = await request(app).patch(url).set(bearer(token)).send({ dueDate: null });
+    expect(cleared.status).toBe(200);
+    const late = await request(app).patch(url).set(bearer(token)).send({ dueTime: "09:30" });
+    expect(late.status).toBe(400);
+    expect(late.body.error).toBe("dueTime needs a dueDate.");
+  });
+
   it("keeps the daily limit across a restart and under parallel requests", async () => {
     const email = `${randomUUID()}@example.com`;
     await request(app).post("/api/auth/register").send({ email, password: "password123" });

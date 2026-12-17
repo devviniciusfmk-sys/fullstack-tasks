@@ -4,6 +4,7 @@ import {
   dueDateLabel,
   filterByDateView,
   formatDueDate,
+  formatDueTime,
   isDueToday,
   isDueWithinDays,
   isOverdue,
@@ -19,6 +20,7 @@ function task(overrides: Partial<Task> & { id: number }): Task {
     status: "todo",
     priority: "medium",
     dueDate: null,
+    dueTime: null,
     parentId: null,
     repeat: "none",
     createdAt: "2026-12-10T10:00:00.000Z",
@@ -54,6 +56,13 @@ describe("due date helpers", () => {
     expect(dueDateLabel(task({ id: 5, dueDate: "2026-12-25" }), TODAY)).toBe("Due Dec 25");
     expect(dueDateLabel(task({ id: 6, dueDate: null }), TODAY)).toBeNull();
     expect(formatDueDate("2026-12-31")).toBe("Dec 31");
+  });
+
+  it("adds the time in the reader's clock style", () => {
+    const dentist = task({ id: 7, dueDate: "2026-12-10", dueTime: "14:30" });
+    expect(dueDateLabel(dentist, TODAY, "en-US")).toBe("Due today · 2:30 PM");
+    expect(dueDateLabel(dentist, TODAY, "pt-BR")).toBe("Due today · 14:30");
+    expect(formatDueTime("09:05", "en-US")).toBe("9:05 AM");
   });
 
   it("computes dates after N days, across month and year boundaries", () => {

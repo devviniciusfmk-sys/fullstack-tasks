@@ -10,6 +10,8 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;
+  /** Time on the due date, "HH:MM" on a 24 hour clock, or null. Only set with a dueDate. */
+  dueTime: string | null;
   parentId: number | null;
   repeat: RepeatRule;
   /** Life area the user picked, or null. */

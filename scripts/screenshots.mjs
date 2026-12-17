@@ -64,6 +64,9 @@ for (const theme of ["light", "dark"]) {
     // The composer suggests an area from the title; nothing is saved yet.
     await week.getByLabel("Task title").click();
     await week.getByLabel("Task title").fill("Pay the electricity bill");
+    // With a date the composer also offers a time.
+    await week.locator(".composer").getByRole("button", { name: "Tomorrow" }).click();
+    await week.getByLabel("Time").fill("08:15");
     await week.locator(".composer").screenshot({ path: `${OUT}/area-suggestion.png` });
   }
   const phone = await newPage({ width: 390, height: 844 }, theme, 2);

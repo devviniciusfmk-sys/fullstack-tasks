@@ -126,6 +126,7 @@ describe("photo helpers", () => {
         {
           title: "  Pay the water bill ",
           dueDate: "2026-02-30",
+          dueTime: "10:00",
           priority: "urgent",
           notes: " ",
           area: "money",
@@ -135,16 +136,20 @@ describe("photo helpers", () => {
         {
           title: "Call Ana",
           dueDate: "2026-12-20",
+          dueTime: "16:00",
           priority: "low",
           notes: "about the lease",
           area: "taxes",
         },
+        { title: "Gym", dueDate: "2026-12-21", dueTime: "7am", priority: "low", notes: null },
       ],
     });
     expect(drafts).toEqual([
       {
         title: "Pay the water bill",
+        // No real date, so the time has nowhere to go either.
         dueDate: null,
+        dueTime: null,
         priority: "medium",
         notes: null,
         area: "money",
@@ -153,8 +158,17 @@ describe("photo helpers", () => {
       {
         title: "Call Ana",
         dueDate: "2026-12-20",
+        dueTime: "16:00",
         priority: "low",
         notes: "about the lease",
+        area: null,
+      },
+      {
+        title: "Gym",
+        dueDate: "2026-12-21",
+        dueTime: null,
+        priority: "low",
+        notes: null,
         area: null,
       },
     ]);

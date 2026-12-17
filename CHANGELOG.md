@@ -5,6 +5,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Added
+- Due time: an optional time on a task's date. Each day lists timed tasks first, by the clock, in the list and the week grid. Voice ("at 3pm", "às 14h"), the photo reader and the MCP `add_task` tool can set it.
 - Areas: one optional area per task, suggested from the title or the photo and saved only when tapped.
 - Week grid: Next 7 days as seven day columns, a week per page.
 - Voice in browsers without a speech engine (Firefox, some installed PWAs): the app records a short clip and the server turns it into text with Groq's Whisper model. Off without a Groq key.

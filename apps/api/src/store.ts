@@ -18,6 +18,14 @@ export interface TaskFilters {
 }
 
 /**
+ * An edit that breaks a rule only visible against the saved task, like a
+ * time on a task whose date is gone. The route answers 400 with the message.
+ */
+export class TaskInputError extends Error {}
+
+export const DUE_TIME_NEEDS_DATE = "dueTime needs a dueDate.";
+
+/**
  * Tasks are always scoped to one user: every method takes the owner's
  * userId first, so one account can never see another account's tasks.
  */
@@ -79,6 +87,8 @@ export class MemoryTaskStore implements TaskStore {
       status: input.status ?? "todo",
       priority: input.priority ?? "medium",
       dueDate: input.dueDate ?? null,
+      // A time only means something on a day.
+      dueTime: input.dueDate ? (input.dueTime ?? null) : null,
       parentId: input.parentId ?? null,
       repeat: input.repeat ?? "none",
       area: input.area ?? null,
@@ -95,6 +105,8 @@ export class MemoryTaskStore implements TaskStore {
   async update(userId: number, id: number, input: Partial<TaskInput>): Promise<Task | null> {
     const task = this.tasks.find((t) => t.userId === userId && t.id === id && t.deletedAt === null);
     if (!task) return null;
+    const nextDueDate = input.dueDate !== undefined ? input.dueDate : task.dueDate;
+    if (input.dueTime && nextDueDate === null) throw new TaskInputError(DUE_TIME_NEEDS_DATE);
     const wasDone = task.status === "done";
     if (input.title !== undefined) task.title = input.title;
     if (input.description !== undefined) task.description = input.description;
@@ -104,6 +116,8 @@ export class MemoryTaskStore implements TaskStore {
     if (input.parentId !== undefined) task.parentId = input.parentId;
     if (input.repeat !== undefined) task.repeat = input.repeat;
     if (input.area !== undefined) task.area = input.area;
+    if (input.dueTime !== undefined) task.dueTime = input.dueTime;
+    if (task.dueDate === null) task.dueTime = null;
     // completed_at follows the status: set when the task becomes done,
     // cleared when it leaves done, untouched on any other edit.
     if (task.status === "done" && !wasDone) {
@@ -213,6 +227,7 @@ function rowToTask(row: Record<string, unknown>): Task {
     status: row.status as TaskStatus,
     priority: row.priority as TaskPriority,
     dueDate,
+    dueTime: (row.due_time as string | null) ?? null,
     parentId: (row.parent_id as number | null) ?? null,
     repeat: (row.repeat as RepeatRule) ?? "none",
     area: (row.area as TaskArea | null) ?? null,
@@ -224,7 +239,7 @@ function rowToTask(row: Record<string, unknown>): Task {
 }
 
 const TASK_COLUMNS =
-  "id, title, description, status, priority, due_date, parent_id, repeat, area, created_at, updated_at, completed_at, deleted_at";
+  "id, title, description, status, priority, due_date, due_time, parent_id, repeat, area, created_at, updated_at, completed_at, deleted_at";
 
 /** PostgreSQL store. Plain SQL, no ORM. Tables are created by migrations 001 and 002. */
 export class PgTaskStore implements TaskStore {
@@ -263,8 +278,8 @@ export class PgTaskStore implements TaskStore {
 
   async create(userId: number, input: TaskInput): Promise<Task> {
     const { rows } = await this.pool.query(
-      `INSERT INTO tasks (user_id, title, description, status, priority, due_date, parent_id, repeat, area, completed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $4 = 'done' THEN now() ELSE NULL END)
+      `INSERT INTO tasks (user_id, title, description, status, priority, due_date, parent_id, repeat, area, due_time, completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $4 = 'done' THEN now() ELSE NULL END)
        RETURNING ${TASK_COLUMNS}`,
       [
         userId,
@@ -276,44 +291,72 @@ export class PgTaskStore implements TaskStore {
         input.parentId ?? null,
         input.repeat ?? "none",
         input.area ?? null,
+        input.dueDate ? (input.dueTime ?? null) : null,
       ],
     );
     return rowToTask(rows[0]);
   }
 
   async update(userId: number, id: number, input: Partial<TaskInput>): Promise<Task | null> {
-    const current = await this.get(userId, id);
-    if (!current) return null;
-    const newStatus = input.status ?? current.status;
-    // completed_at follows the status transition, same rule as the
-    // in-memory store: set on becoming done, cleared on leaving done.
-    const completedAt =
-      newStatus === "done" && current.status !== "done"
-        ? new Date().toISOString()
-        : newStatus !== "done" && current.status === "done"
-          ? null
-          : current.completedAt;
-    const { rows } = await this.pool.query(
-      `UPDATE tasks
+    // Read and write in one transaction with the row locked. Otherwise two
+    // edits at once can undo each other: a title edit that read the task
+    // before "clear the date" would write the old date and time back.
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query(
+        `SELECT ${TASK_COLUMNS} FROM tasks
+         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE`,
+        [id, userId],
+      );
+      if (locked.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const current = rowToTask(locked.rows[0]);
+      const newStatus = input.status ?? current.status;
+      // completed_at follows the status transition, same rule as the
+      // in-memory store: set on becoming done, cleared on leaving done.
+      const completedAt =
+        newStatus === "done" && current.status !== "done"
+          ? new Date().toISOString()
+          : newStatus !== "done" && current.status === "done"
+            ? null
+            : current.completedAt;
+      const dueDate = input.dueDate !== undefined ? input.dueDate : current.dueDate;
+      // Checked here, under the row lock, against the date as it is now.
+      if (input.dueTime && dueDate === null) throw new TaskInputError(DUE_TIME_NEEDS_DATE);
+      const dueTime =
+        dueDate === null ? null : input.dueTime !== undefined ? input.dueTime : current.dueTime;
+      const { rows } = await client.query(
+        `UPDATE tasks
        SET title = $1, description = $2, status = $3, priority = $4, due_date = $5,
-           parent_id = $6, repeat = $7, area = $8, completed_at = $9, updated_at = now()
-       WHERE id = $10 AND user_id = $11
+           parent_id = $6, repeat = $7, area = $8, completed_at = $9, due_time = $10, updated_at = now()
+       WHERE id = $11 AND user_id = $12
        RETURNING ${TASK_COLUMNS}`,
-      [
-        input.title ?? current.title,
-        input.description !== undefined ? input.description : current.description,
-        input.status ?? current.status,
-        input.priority ?? current.priority,
-        input.dueDate !== undefined ? input.dueDate : current.dueDate,
-        input.parentId !== undefined ? input.parentId : current.parentId,
-        input.repeat !== undefined ? input.repeat : current.repeat,
-        input.area !== undefined ? input.area : current.area,
-        completedAt,
-        id,
-        userId,
-      ],
-    );
-    return rowToTask(rows[0]);
+        [
+          input.title ?? current.title,
+          input.description !== undefined ? input.description : current.description,
+          input.status ?? current.status,
+          input.priority ?? current.priority,
+          dueDate,
+          input.parentId !== undefined ? input.parentId : current.parentId,
+          input.repeat !== undefined ? input.repeat : current.repeat,
+          input.area !== undefined ? input.area : current.area,
+          completedAt,
+          dueTime,
+          id,
+          userId,
+        ],
+      );
+      await client.query("COMMIT");
+      return rowToTask(rows[0]);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async remove(userId: number, id: number): Promise<boolean> {

@@ -11,6 +11,7 @@ function task(overrides: Partial<Task> = {}): Task {
     status: "todo",
     priority: "low",
     dueDate: null,
+    dueTime: null,
     repeat: "none",
     parentId: null,
     createdAt: "2026-12-10T10:00:00.000Z",

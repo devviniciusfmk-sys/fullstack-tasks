@@ -159,6 +159,7 @@ export async function createTask(input: {
   status?: TaskStatus;
   priority: TaskPriority;
   dueDate?: string | null;
+  dueTime?: string | null;
   parentId?: number | null;
   repeat?: RepeatRule;
   area?: TaskArea | null;
@@ -179,6 +180,7 @@ export async function updateTask(
     description?: string | null;
     priority?: TaskPriority;
     dueDate?: string | null;
+    dueTime?: string | null;
     repeat?: RepeatRule;
     area?: TaskArea | null;
   },
@@ -285,6 +287,7 @@ export async function transcribeClip(clip: Blob): Promise<string> {
 export interface TaskDraft {
   title: string;
   dueDate: string | null;
+  dueTime: string | null;
   priority: TaskPriority;
   notes: string | null;
   area: TaskArea | null;

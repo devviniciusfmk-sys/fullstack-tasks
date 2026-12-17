@@ -50,8 +50,25 @@ export function dateAfter(days: number, from = todayString()): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Short human label for a due date, e.g. "Today", "Tomorrow", "Overdue by 2 days", "Dec 31". */
-export function dueDateLabel(task: Task, today = todayString()): string | null {
+/** "14:30" -> "2:30 PM" in en-US, "14:30" in pt-BR: the reader's own clock style. */
+export function formatDueTime(dueTime: string, locale?: string): string {
+  const [hours, minutes] = dueTime.split(":").map(Number);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return dueTime;
+  return new Date(Date.UTC(2000, 0, 1, hours, minutes)).toLocaleTimeString(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+/** Short human label for a due date, e.g. "Due today · 2:30 PM", "Overdue by 2 days", "Dec 31". */
+export function dueDateLabel(task: Task, today = todayString(), locale?: string): string | null {
+  const label = dayLabel(task, today);
+  if (!label || !task.dueTime) return label;
+  return `${label} · ${formatDueTime(task.dueTime, locale)}`;
+}
+
+function dayLabel(task: Task, today: string): string | null {
   if (!task.dueDate) return null;
   if (task.status === "done") return formatDueDate(task.dueDate);
   const diff = daysBetween(today, task.dueDate);

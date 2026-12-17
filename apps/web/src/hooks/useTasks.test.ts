@@ -15,6 +15,7 @@ function task(id: number, extra: Partial<Task> = {}): Task {
     status: "todo",
     priority: "medium",
     dueDate: null,
+    dueTime: null,
     parentId: null,
     repeat: "none",
     createdAt: "2026-12-16T10:00:00.000Z",
@@ -51,6 +52,7 @@ describe("useTasks", () => {
         description: "",
         priority: "medium",
         dueDate: null,
+        dueTime: null,
         repeat: "none",
         area: null,
       });

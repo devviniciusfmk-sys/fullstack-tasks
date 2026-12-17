@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { dateAfter } from "../dueDates";
+import { dateAfter, formatDueTime } from "../dueDates";
 import type { Task } from "../types";
 import { AREA_LABELS, PRIORITY_LABELS } from "../types";
 import { weekColumns, weekRange } from "../weekGrid";
@@ -130,6 +130,9 @@ export function WeekGrid({
                         <small className={`area area-${task.area}`}>{AREA_LABELS[task.area]}</small>
                       ) : null}
                     </div>
+                    {task.dueTime ? (
+                      <p className="week-task-time">{formatDueTime(task.dueTime)}</p>
+                    ) : null}
                     <p className="week-task-text">
                       {task.title}
                       <span className="sr-only">, {PRIORITY_LABELS[task.priority]} priority</span>

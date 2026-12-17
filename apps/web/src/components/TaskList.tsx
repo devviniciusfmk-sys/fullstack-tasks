@@ -21,6 +21,7 @@ export interface TaskEditInput {
   title: string;
   description: string | null;
   dueDate: string | null;
+  dueTime: string | null;
   repeat: RepeatRule;
   area: TaskArea | null;
 }
@@ -56,6 +57,12 @@ function EditTaskForm({
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
+  const [dueTime, setDueTime] = useState(task.dueTime ?? "");
+  // Clearing the date drops the time, so it does not return with a new day.
+  function changeDueDate(date: string): void {
+    setDueDate(date);
+    if (date === "") setDueTime("");
+  }
   const [repeat, setRepeat] = useState<RepeatRule>(task.repeat);
   const [area, setArea] = useState<TaskArea | null>(task.area);
   const [error, setError] = useState("");
@@ -70,6 +77,8 @@ function EditTaskForm({
       title: title.trim(),
       description: description.trim() || null,
       dueDate: dueDate || null,
+      // A time needs a day; clearing the date clears the time too.
+      dueTime: (dueDate && dueTime) || null,
       repeat,
       area,
     });
@@ -113,9 +122,21 @@ function EditTaskForm({
             id={`edit-due-date-${task.id}`}
             type="date"
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(e) => changeDueDate(e.target.value)}
           />
-          <DueDateChips value={dueDate} onChange={setDueDate} />
+          <DueDateChips value={dueDate} onChange={changeDueDate} />
+        </div>
+        <div className="field field-time">
+          <label htmlFor={`edit-due-time-${task.id}`}>Time</label>
+          <input
+            className="input"
+            id={`edit-due-time-${task.id}`}
+            type="time"
+            value={dueDate ? dueTime : ""}
+            disabled={!dueDate}
+            onChange={(e) => setDueTime(e.target.value)}
+          />
+          {dueDate ? null : <p className="field-hint">Pick a date first.</p>}
         </div>
         <div className="field">
           <label htmlFor={`edit-repeat-${task.id}`}>Repeat</label>

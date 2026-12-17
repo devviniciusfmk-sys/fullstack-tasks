@@ -1,5 +1,5 @@
 import { dateAfter, isDueWithinDays, isOverdue, localDateString } from "./dueDates";
-import { type SortOrder, sortTasks } from "./sortTasks";
+import { byTimeOfDay, type SortOrder, sortTasks } from "./sortTasks";
 import type { Task } from "./types";
 
 /** The pages in the sidebar. The first four list open tasks. */
@@ -68,6 +68,7 @@ export function viewCounts(tasks: Task[], today: string): Record<View, number> {
  * Splits the top-level tasks of a view into the groups shown on screen.
  * Only open tasks are listed, except "Done today" at the end of Today, so
  * finishing something gives a little reward instead of a vanishing row.
+ * A group that is a single day lists timed tasks first, by the clock.
  * Empty groups are left out.
  */
 export function groupTasks(
@@ -89,7 +90,11 @@ export function groupTasks(
     );
     groups = [
       { id: "overdue", title: "Overdue", tasks: overdue, tone: "alert" },
-      { id: "today", title: "Due today", tasks: open.filter((t) => t.dueDate === today) },
+      {
+        id: "today",
+        title: "Due today",
+        tasks: byTimeOfDay(open.filter((t) => t.dueDate === today)),
+      },
       { id: "done-today", title: "Done today", tasks: doneToday },
     ];
   } else if (view === "week") {
@@ -99,14 +104,14 @@ export function groupTasks(
       groups.push({
         id: date,
         title: dayHeading(date, today),
-        tasks: open.filter((t) => t.dueDate === date),
+        tasks: byTimeOfDay(open.filter((t) => t.dueDate === date)),
       });
     }
   } else if (view === "all") {
     const week = dateAfter(6, today);
     groups = [
       { id: "overdue", title: "Overdue", tasks: overdue, tone: "alert" },
-      { id: "today", title: "Today", tasks: open.filter((t) => t.dueDate === today) },
+      { id: "today", title: "Today", tasks: byTimeOfDay(open.filter((t) => t.dueDate === today)) },
       {
         id: "upcoming",
         title: "Next 7 days",

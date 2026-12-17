@@ -5,6 +5,8 @@ export interface SpokenTask {
   title: string;
   priority: TaskPriority | null;
   dueDate: string | null;
+  /** "HH:MM" when the sentence had a time ("at 3pm", "às 14h"), or null. */
+  dueTime: string | null;
   repeat: RepeatRule | null;
 }
 
@@ -90,6 +92,57 @@ function findDueDate(text: string, today: string): [string | null, string] {
   return [null, rest];
 }
 
+const PERIOD = "(?:\\s+(?:da|de) (tarde|noite|manh[ãa]))?";
+
+// Only clear clock talk counts: "3pm", "15:30", "14h30", "às 14h", "às 9
+// horas". When it is not clearly a time of day, the words stay in the title:
+// a length ("study for 1h30", "2 horas"), a reference ("John 3:16", "chapter
+// 4") or a broken one ("13:30 pm").
+const AT = "(?:at |[àa]s )";
+// "for 1h30", "por 2h", "durante 1:30" are lengths, not times.
+const NOT_A_LENGTH = "(?<!(?:for|por|durante|during|de|of|in|em) )";
+// AM/PM is never a length, so "set an alarm for 3pm" is a time.
+const AM_PM = words(`${AT}?(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m\\.?`);
+const TIME_RULES: RegExp[] = [
+  // With "at"/"às", any clock time: "at 9:05", "às 14h30".
+  words(`${AT}(\\d{1,2})(?::|h)(\\d{2})()${PERIOD}`),
+  // Without it, only a two-digit hour on a round minute ("15:30", "14h30"),
+  // so "3:16" and "1h12" stay in the title.
+  words(`${NOT_A_LENGTH}(\\d{2})(?::|h)([0-5][05])()${PERIOD}`),
+  words(`${AT}(\\d{1,2})(?:h| horas?| o'?clock)()()${PERIOD}`),
+  words(`${AT}(\\d{1,2})()()\\s+(?:da|de) (tarde|noite|manh[ãa])`),
+];
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function clock(hours: number, minutes: number): string | null {
+  return hours > 23 || minutes > 59 ? null : `${pad(hours)}:${pad(minutes)}`;
+}
+
+function findDueTime(text: string): [string | null, string] {
+  const amPm = text.match(AM_PM);
+  if (amPm) {
+    const hours = Number(amPm[1]);
+    const minutes = Number(amPm[2] ?? 0);
+    // "13:30 pm" is not a time anyone says: keep it all in the title.
+    if (hours < 1 || hours > 12 || minutes > 59) return [null, text];
+    const time = clock((hours % 12) + (amPm[3].toLowerCase() === "p" ? 12 : 0), minutes);
+    return [time, text.replace(amPm[0], " ")];
+  }
+  for (const pattern of TIME_RULES) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    let hours = Number(match[1]);
+    const period = match[4]?.toLowerCase();
+    if ((period === "tarde" || period === "noite") && hours < 12) hours += 12;
+    const time = clock(hours, Number(match[2] || 0));
+    if (time) return [time, text.replace(match[0], " ")];
+  }
+  return [null, text];
+}
+
 /**
  * Turns what the user said into a task draft. "Send the invoice tomorrow,
  * high priority" becomes the title "Send the invoice", due tomorrow, high.
@@ -116,7 +169,10 @@ export function parseSpokenTask(transcript: string, today = todayString()): Spok
       break;
     }
   }
-  const [dueDate, left] = findDueDate(rest, today);
+  const [dueTime, withoutTime] = findDueTime(rest);
+  const [spokenDate, left] = findDueDate(withoutTime, today);
+  // "Dentist at 3pm" with no day means today; the draft shows it before saving.
+  const dueDate = spokenDate ?? (dueTime ? today : null);
 
   const title = left
     .replace(/\s+/g, " ")
@@ -130,6 +186,7 @@ export function parseSpokenTask(transcript: string, today = todayString()): Spok
     title: title.charAt(0).toUpperCase() + title.slice(1),
     priority,
     dueDate,
+    dueTime,
     repeat,
   };
 }

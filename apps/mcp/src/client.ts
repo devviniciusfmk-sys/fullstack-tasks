@@ -11,6 +11,7 @@ export interface Task {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;
+  dueTime?: string | null;
   parentId: number | null;
   createdAt: string;
 }
@@ -20,6 +21,7 @@ export interface NewTask {
   description?: string;
   priority?: TaskPriority;
   dueDate?: string;
+  dueTime?: string;
 }
 
 export class ApiError extends Error {

@@ -2,7 +2,7 @@ import { Camera, ImageUp, X } from "lucide-react";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { readPhoto, type TaskDraft } from "../api";
-import { formatDueDate } from "../dueDates";
+import { formatDueDate, formatDueTime } from "../dueDates";
 import type { NewTaskInput } from "../hooks/useTasks";
 import { photoToDataUrl } from "../photo";
 import { AREA_LABELS, AREAS, PRIORITY_LABELS, type TaskArea } from "../types";
@@ -79,6 +79,7 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
         description: row.notes ?? "",
         priority: row.priority,
         dueDate: row.dueDate,
+        dueTime: row.dueTime,
         repeat: "none",
         area: row.area,
       });
@@ -194,7 +195,8 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                           ))}
                         </select>
                         <small>
-                          {row.dueDate ? formatDueDate(row.dueDate) : "No date"} ·{" "}
+                          {row.dueDate ? formatDueDate(row.dueDate) : "No date"}
+                          {row.dueTime ? ` ${formatDueTime(row.dueTime)}` : ""} ·{" "}
                           {PRIORITY_LABELS[row.priority]} priority
                           {row.notes ? ` · ${row.notes}` : ""}
                         </small>

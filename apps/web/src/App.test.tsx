@@ -20,6 +20,7 @@ const tasks: Task[] = [
     status: "todo",
     priority: "high",
     dueDate: yesterday(),
+    dueTime: null,
     parentId: null,
     repeat: "none",
     createdAt: "2026-12-10T00:00:00.000Z",
@@ -35,6 +36,7 @@ const tasks: Task[] = [
     status: "done",
     priority: "medium",
     dueDate: null,
+    dueTime: null,
     parentId: null,
     repeat: "none",
     createdAt: "2026-12-10T00:00:00.000Z",
@@ -50,6 +52,7 @@ const tasks: Task[] = [
     status: "todo",
     priority: "low",
     dueDate: null,
+    dueTime: null,
     parentId: 1,
     repeat: "none",
     createdAt: "2026-12-10T00:00:00.000Z",
@@ -166,6 +169,17 @@ describe("TaskList", () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     expect(dateInput.value).toBe(tomorrow.toISOString().slice(0, 10));
+  });
+
+  it("drops the time when the date is cleared in the edit form", () => {
+    const { onEdit } = renderList();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Learn React" }));
+    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "14:30" } });
+    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
+    expect(screen.getByLabelText("Time")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onEdit).toHaveBeenCalledWith(tasks[0], expect.objectContaining({ dueTime: null }));
   });
 });
 

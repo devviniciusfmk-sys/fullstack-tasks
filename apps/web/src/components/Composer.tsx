@@ -1,4 +1,4 @@
-import { CalendarDays, Camera, Mic, Plus, Repeat, Tag } from "lucide-react";
+import { CalendarDays, Camera, Clock, Mic, Plus, Repeat, Tag } from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { suggestArea } from "../areas";
 import { dateAfter, todayString } from "../dueDates";
@@ -47,6 +47,13 @@ export function Composer({
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [dueDate, setDueDate] = useState<string | null>(defaultDueDate);
+  const [dueTime, setDueTime] = useState<string | null>(null);
+  // A time belongs to its day: taking the date away drops the time too, so
+  // it cannot come back silently when another day is picked.
+  function changeDueDate(date: string | null): void {
+    setDueDate(date);
+    if (date === null) setDueTime(null);
+  }
   const [repeat, setRepeat] = useState<RepeatRule>("none");
   const [area, setArea] = useState<TaskArea | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +68,7 @@ export function Composer({
     setTitle(spoken.title);
     if (spoken.priority) setPriority(spoken.priority);
     if (spoken.dueDate) setDueDate(spoken.dueDate);
+    if (spoken.dueTime) setDueTime(spoken.dueTime);
     if (spoken.repeat) setRepeat(spoken.repeat);
     setOpen(true);
     titleRef.current?.focus();
@@ -81,6 +89,7 @@ export function Composer({
         description: description.trim(),
         priority,
         dueDate,
+        dueTime: dueDate ? dueTime : null,
         repeat,
         area,
       });
@@ -91,6 +100,7 @@ export function Composer({
       setDescription("");
       setPriority("medium");
       setDueDate(defaultDueDate);
+      setDueTime(null);
       setRepeat("none");
       setArea(null);
       // On phones the composer folds to one line when it loses focus. Fold
@@ -211,7 +221,7 @@ export function Composer({
               type="button"
               className="chip"
               aria-pressed={on}
-              onClick={() => setDueDate(on ? null : date)}
+              onClick={() => changeDueDate(on ? null : date)}
             >
               {chip.label}
             </button>
@@ -223,10 +233,22 @@ export function Composer({
           <input
             type="date"
             value={dueDate ?? ""}
-            onChange={(e) => setDueDate(e.target.value || null)}
+            onChange={(e) => changeDueDate(e.target.value || null)}
             onClick={(e) => e.currentTarget.showPicker?.()}
           />
         </label>
+        {dueDate ? (
+          <label className="chip chip-time" title="Pick a time">
+            <Clock className="i i-sm" aria-hidden="true" />
+            <span className="sr-only">Time</span>
+            <input
+              type="time"
+              value={dueTime ?? ""}
+              onChange={(e) => setDueTime(e.target.value || null)}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+            />
+          </label>
+        ) : null}
         <button
           type="button"
           className="chip"

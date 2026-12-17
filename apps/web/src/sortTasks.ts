@@ -9,9 +9,20 @@ const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
 };
 
 /**
+ * Orders the tasks of one day by the clock: tasks with a time first, earliest
+ * first, then the ones with no time in the order they already had.
+ */
+export function byTimeOfDay(tasks: Task[]): Task[] {
+  const clock = (t: Task) => t.dueTime ?? "";
+  const timed = tasks.filter((t) => t.dueTime).sort((a, b) => clock(a).localeCompare(clock(b)));
+  return [...timed, ...tasks.filter((t) => !t.dueTime)];
+}
+
+/**
  * Sorts a task list for display. "priority" keeps the next-task rule
  * (highest priority first, in progress first, oldest first); "dueDate"
- * puts the most urgent due date first, tasks without a date last;
+ * puts the most urgent due date first (then the earliest time), tasks
+ * without a date last;
  * "newest" shows the most recently created first.
  */
 export function sortTasks(tasks: Task[], order: SortOrder): Task[] {
@@ -25,6 +36,11 @@ export function sortTasks(tasks: Task[], order: SortOrder): Task[] {
       if (a.dueDate === null) return 1;
       if (b.dueDate === null) return -1;
       if (a.dueDate !== b.dueDate) return a.dueDate < b.dueDate ? -1 : 1;
+      if (a.dueTime !== b.dueTime) {
+        if (a.dueTime === null) return 1;
+        if (b.dueTime === null) return -1;
+        return a.dueTime < b.dueTime ? -1 : 1;
+      }
       return PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
     });
   }

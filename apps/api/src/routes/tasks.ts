@@ -3,19 +3,22 @@ import type { AuthedRequest } from "../auth.js";
 import { isValidTimeZone } from "../productivity.js";
 import { advanceDueDate } from "../repeat.js";
 import { seedTasks } from "../seed-data.js";
-import type { TaskStore } from "../store.js";
+import { DUE_TIME_NEEDS_DATE, TaskInputError, type TaskStore } from "../store.js";
 import {
   AREAS,
   DESCRIPTION_MAX_LENGTH,
   isArea,
   isDueDate,
+  isDueTime,
   isPriority,
   isRepeatRule,
   isStatus,
+  type Task,
   type TaskInput,
   TITLE_MAX_LENGTH,
 } from "../types.js";
 
+const DUE_TIME_ERROR = "dueTime must be a time like 14:30, or null.";
 const AREA_ERROR = `area must be one of ${AREAS.join(", ")}, or null.`;
 
 function parseParentId(value: unknown): { parentId?: number | null; error?: string } {
@@ -68,6 +71,8 @@ function parseInput(body: unknown): { input?: TaskInput; error?: string } {
   if (b.dueDate !== undefined && !isDueDate(b.dueDate)) {
     return { error: "dueDate must be a date like 2026-12-31, or null." };
   }
+  if (b.dueTime !== undefined && !isDueTime(b.dueTime)) return { error: DUE_TIME_ERROR };
+  if (b.dueTime && !b.dueDate) return { error: DUE_TIME_NEEDS_DATE };
   const { parentId, error: parentError } = parseParentId(b.parentId);
   if (parentError) return { error: parentError };
   if (b.repeat !== undefined && !isRepeatRule(b.repeat)) {
@@ -81,6 +86,7 @@ function parseInput(body: unknown): { input?: TaskInput; error?: string } {
       status: b.status as TaskInput["status"],
       priority: b.priority as TaskInput["priority"],
       dueDate: (b.dueDate as string | null) ?? null,
+      dueTime: (b.dueTime as string | null) ?? null,
       parentId,
       repeat: b.repeat as TaskInput["repeat"],
       area: (b.area as TaskInput["area"]) ?? null,
@@ -117,6 +123,11 @@ function parsePatch(body: unknown): { input?: Partial<TaskInput>; error?: string
   if (b.dueDate !== undefined) {
     if (!isDueDate(b.dueDate)) return { error: "dueDate must be a date like 2026-12-31, or null." };
     input.dueDate = b.dueDate;
+  }
+  if (b.dueTime !== undefined) {
+    if (!isDueTime(b.dueTime)) return { error: DUE_TIME_ERROR };
+    if (b.dueTime !== null && b.dueDate === null) return { error: DUE_TIME_NEEDS_DATE };
+    input.dueTime = b.dueTime;
   }
   if (b.parentId !== undefined) {
     const { parentId, error: parentError } = parseParentId(b.parentId);
@@ -246,7 +257,16 @@ export function tasksRouter(store: TaskStore): Router {
       }
     }
     const before = await store.get(userId(req), id);
-    const task = await store.update(userId(req), id, input);
+    let task: Task | null;
+    try {
+      // The store checks "a time needs a date" against the saved task, inside
+      // its own lock, so a "clear the date" that lands first is seen.
+      task = await store.update(userId(req), id, input);
+    } catch (error) {
+      if (!(error instanceof TaskInputError)) throw error;
+      res.status(400).json({ error: error.message });
+      return;
+    }
     if (!task) {
       res.status(404).json({ error: "Task not found." });
       return;
@@ -268,6 +288,7 @@ export function tasksRouter(store: TaskStore): Router {
           status: "todo",
           priority: task.priority,
           dueDate: nextDue,
+          dueTime: task.dueTime,
           parentId: task.parentId,
           repeat: task.repeat,
           area: task.area,

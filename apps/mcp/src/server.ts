@@ -18,6 +18,7 @@ function brief(task: Task) {
     status: task.status,
     priority: task.priority,
     dueDate: task.dueDate,
+    ...(task.dueTime ? { dueTime: task.dueTime } : {}),
     ...(task.parentId === null ? {} : { parentId: task.parentId }),
   };
 }
@@ -79,6 +80,11 @@ export function buildServer(config: Config, client = new NextUpClient(config)): 
           .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
           .optional()
           .describe("Due date as YYYY-MM-DD, in the user's calendar"),
+        dueTime: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM, 24 hour clock")
+          .optional()
+          .describe("Time on the due date as HH:MM, in the user's clock. Needs dueDate."),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },

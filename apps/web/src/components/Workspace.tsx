@@ -523,6 +523,7 @@ export function Workspace({
             description: "",
             priority: "medium",
             dueDate: view === "today" ? today : null,
+            dueTime: null,
             repeat: "none",
             area: null,
           })
