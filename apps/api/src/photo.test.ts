@@ -68,7 +68,7 @@ describe("POST /api/tasks/from-photo", () => {
 
   it("answers 503 when the server has no key, and says so in /api/features", async () => {
     const { app, auth } = await setup(null);
-    expect((await request(app).get("/api/features")).body).toEqual({ photoImport: false });
+    expect((await request(app).get("/api/features")).body).toMatchObject({ photoImport: false });
     const res = await request(app).post("/api/tasks/from-photo").set(auth).send({ image: IMAGE });
     expect(res.status).toBe(503);
   });

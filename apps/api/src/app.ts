@@ -7,9 +7,11 @@ import { demoRouter } from "./routes/demo.js";
 import { photoRouter } from "./routes/photo.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { tokensRouter } from "./routes/tokens.js";
+import { voiceRouter } from "./routes/voice.js";
 import { createStore, type TaskStore } from "./store.js";
 import { createTokenStore, type TokenStore } from "./tokens.js";
 import { createUserStore, type UserStore } from "./users.js";
+import { createTranscriber, type Transcriber } from "./voice.js";
 
 export function createApp(
   store: TaskStore = createStore(),
@@ -17,15 +19,24 @@ export function createApp(
   jwtSecret: string = getJwtSecret(),
   tokenStore: TokenStore = createTokenStore(),
   photoReader: PhotoReader | null = createPhotoReader(),
+  transcriber: Transcriber | null = createTranscriber(),
 ): Express {
   const app = express();
   app.use(cors());
-  // Before the global JSON parser: photos need a bigger body limit.
+  // Before the global JSON parser: photos and audio need a bigger body limit.
   const photoLimit = new DailyLimit(parseDailyLimit(process.env.PHOTO_DAILY_LIMIT));
   app.use(
     "/api/tasks/from-photo",
     requireAuth(jwtSecret, tokenStore),
     photoRouter(photoReader, photoLimit),
+  );
+  const voiceLimit = new DailyLimit(
+    parseDailyLimit(process.env.VOICE_DAILY_LIMIT, "VOICE_DAILY_LIMIT", 30),
+  );
+  app.use(
+    "/api/tasks/from-voice",
+    requireAuth(jwtSecret, tokenStore),
+    voiceRouter(transcriber, voiceLimit),
   );
   app.use(express.json());
   app.get("/health", (_req, res) => {
@@ -33,7 +44,7 @@ export function createApp(
   });
   // Which optional features this server has, so the app can hide a button.
   app.get("/api/features", (_req, res) => {
-    res.json({ photoImport: photoReader !== null });
+    res.json({ photoImport: photoReader !== null, voiceTranscribe: transcriber !== null });
   });
   app.use("/api/auth/tokens", tokensRouter(userStore, tokenStore, jwtSecret));
   app.use("/api/auth", authRouter(userStore, jwtSecret));

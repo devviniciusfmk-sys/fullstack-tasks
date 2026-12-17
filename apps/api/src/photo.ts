@@ -58,11 +58,15 @@ export function isImageDataUrl(value: unknown): value is string {
  * from 1 to 1000; a typo stops the server at start instead of silently
  * removing the limit.
  */
-export function parseDailyLimit(raw: string | undefined): number {
-  if (raw === undefined || raw.trim() === "") return 10;
+export function parseDailyLimit(
+  raw: string | undefined,
+  name = "PHOTO_DAILY_LIMIT",
+  fallback = 10,
+): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
   const n = Number(raw);
   if (!Number.isSafeInteger(n) || n < 1 || n > 1000) {
-    throw new Error(`PHOTO_DAILY_LIMIT must be a whole number from 1 to 1000, got "${raw}".`);
+    throw new Error(`${name} must be a whole number from 1 to 1000, got "${raw}".`);
   }
   return n;
 }
