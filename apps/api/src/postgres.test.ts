@@ -124,6 +124,31 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(undated.body).toMatchObject({ dueDate: null, dueTime: null });
   });
 
+  it("never brings a cleared date back when another edit runs at the same time", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:00" });
+    const url = `/api/tasks/${created.body.id}`;
+    for (let round = 0; round < 10; round++) {
+      await request(app)
+        .patch(url)
+        .set(bearer(token))
+        .send({ dueDate: "2026-12-18", dueTime: "14:00" });
+      await Promise.all([
+        request(app)
+          .patch(url)
+          .set(bearer(token))
+          .send({ title: `Dentist ${round}` }),
+        request(app).patch(url).set(bearer(token)).send({ dueDate: null }),
+      ]);
+      const after = await request(app).get("/api/tasks").set(bearer(token));
+      const task = after.body.find((t: { id: number }) => t.id === created.body.id);
+      expect(task).toMatchObject({ title: `Dentist ${round}`, dueDate: null, dueTime: null });
+    }
+  });
+
   it("keeps the daily limit across a restart and under parallel requests", async () => {
     const email = `${randomUUID()}@example.com`;
     await request(app).post("/api/auth/register").send({ email, password: "password123" });

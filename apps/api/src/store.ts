@@ -288,42 +288,63 @@ export class PgTaskStore implements TaskStore {
   }
 
   async update(userId: number, id: number, input: Partial<TaskInput>): Promise<Task | null> {
-    const current = await this.get(userId, id);
-    if (!current) return null;
-    const newStatus = input.status ?? current.status;
-    // completed_at follows the status transition, same rule as the
-    // in-memory store: set on becoming done, cleared on leaving done.
-    const completedAt =
-      newStatus === "done" && current.status !== "done"
-        ? new Date().toISOString()
-        : newStatus !== "done" && current.status === "done"
-          ? null
-          : current.completedAt;
-    const dueDate = input.dueDate !== undefined ? input.dueDate : current.dueDate;
-    const dueTime =
-      dueDate === null ? null : input.dueTime !== undefined ? input.dueTime : current.dueTime;
-    const { rows } = await this.pool.query(
-      `UPDATE tasks
+    // Read and write in one transaction with the row locked. Otherwise two
+    // edits at once can undo each other: a title edit that read the task
+    // before "clear the date" would write the old date and time back.
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query(
+        `SELECT ${TASK_COLUMNS} FROM tasks
+         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE`,
+        [id, userId],
+      );
+      if (locked.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const current = rowToTask(locked.rows[0]);
+      const newStatus = input.status ?? current.status;
+      // completed_at follows the status transition, same rule as the
+      // in-memory store: set on becoming done, cleared on leaving done.
+      const completedAt =
+        newStatus === "done" && current.status !== "done"
+          ? new Date().toISOString()
+          : newStatus !== "done" && current.status === "done"
+            ? null
+            : current.completedAt;
+      const dueDate = input.dueDate !== undefined ? input.dueDate : current.dueDate;
+      const dueTime =
+        dueDate === null ? null : input.dueTime !== undefined ? input.dueTime : current.dueTime;
+      const { rows } = await client.query(
+        `UPDATE tasks
        SET title = $1, description = $2, status = $3, priority = $4, due_date = $5,
            parent_id = $6, repeat = $7, area = $8, completed_at = $9, due_time = $10, updated_at = now()
        WHERE id = $11 AND user_id = $12
        RETURNING ${TASK_COLUMNS}`,
-      [
-        input.title ?? current.title,
-        input.description !== undefined ? input.description : current.description,
-        input.status ?? current.status,
-        input.priority ?? current.priority,
-        dueDate,
-        input.parentId !== undefined ? input.parentId : current.parentId,
-        input.repeat !== undefined ? input.repeat : current.repeat,
-        input.area !== undefined ? input.area : current.area,
-        completedAt,
-        dueTime,
-        id,
-        userId,
-      ],
-    );
-    return rowToTask(rows[0]);
+        [
+          input.title ?? current.title,
+          input.description !== undefined ? input.description : current.description,
+          input.status ?? current.status,
+          input.priority ?? current.priority,
+          dueDate,
+          input.parentId !== undefined ? input.parentId : current.parentId,
+          input.repeat !== undefined ? input.repeat : current.repeat,
+          input.area !== undefined ? input.area : current.area,
+          completedAt,
+          dueTime,
+          id,
+          userId,
+        ],
+      );
+      await client.query("COMMIT");
+      return rowToTask(rows[0]);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async remove(userId: number, id: number): Promise<boolean> {
