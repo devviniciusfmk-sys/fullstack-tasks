@@ -12,12 +12,16 @@ let warned = false;
 
 /**
  * The JWT signing secret. In production set JWT_SECRET to a long random
- * value. Without it the API still runs for local dev, but it logs a warning
- * and uses an insecure, publicly known default — never deploy like that.
+ * value. With NODE_ENV=production and no JWT_SECRET the API refuses to
+ * start: the dev default is public, so anyone could sign a token as any
+ * user. Locally it still runs, with a warning.
  */
-export function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
+export function getJwtSecret(env: NodeJS.ProcessEnv = process.env): string {
+  const secret = env.JWT_SECRET;
   if (secret) return secret;
+  if (env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET is not set. Refusing to start in production without it.");
+  }
   if (!warned) {
     console.warn(
       "WARNING: JWT_SECRET is not set. Using an insecure dev-only default. Set JWT_SECRET before deploying.",

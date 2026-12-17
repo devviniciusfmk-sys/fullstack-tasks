@@ -1,6 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
+import { getJwtSecret } from "./auth.js";
 import { MemoryTaskStore } from "./store.js";
 import { MemoryUserStore } from "./users.js";
 
@@ -134,5 +135,10 @@ describe("auth", () => {
     expect((await request(app).patch("/api/auth/me").send({ displayName: "Ana" })).status).toBe(
       401,
     );
+  });
+
+  it("refuses to start in production without JWT_SECRET", () => {
+    expect(() => getJwtSecret({ NODE_ENV: "production" })).toThrow(/JWT_SECRET/);
+    expect(getJwtSecret({ NODE_ENV: "production", JWT_SECRET: "long-secret" })).toBe("long-secret");
   });
 });
