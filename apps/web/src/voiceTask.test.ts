@@ -78,6 +78,10 @@ describe("parseSpokenTask", () => {
     expect(at("Read John 3:16")).toMatchObject({ title: "Read John 3:16", dueTime: null });
     expect(at("Call at 13:30 pm")).toMatchObject({ title: "Call at 13:30 pm", dueTime: null });
     expect(at("call at 9:05").dueTime).toBe("09:05");
+    // "for" only marks a length when there is no am/pm.
+    expect(at("Set alarm for 3pm").dueTime).toBe("15:00");
+    expect(at("Set alarm for 10:30 pm").dueTime).toBe("22:30");
+    expect(at("Study for 1h30").dueTime).toBeNull();
     expect(at("30 minutes of English").dueTime).toBeNull();
   });
 

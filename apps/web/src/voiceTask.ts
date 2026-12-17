@@ -101,7 +101,8 @@ const PERIOD = "(?:\\s+(?:da|de) (tarde|noite|manh[ãa]))?";
 const AT = "(?:at |[àa]s )";
 // "for 1h30", "por 2h", "durante 1:30" are lengths, not times.
 const NOT_A_LENGTH = "(?<!(?:for|por|durante|during|de|of|in|em) )";
-const AM_PM = words(`${NOT_A_LENGTH}${AT}?(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m\\.?`);
+// AM/PM is never a length, so "set an alarm for 3pm" is a time.
+const AM_PM = words(`${AT}?(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m\\.?`);
 const TIME_RULES: RegExp[] = [
   // With "at"/"às", any clock time: "at 9:05", "às 14h30".
   words(`${AT}(\\d{1,2})(?::|h)(\\d{2})()${PERIOD}`),
