@@ -105,6 +105,25 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(cleared.body.area).toBeNull();
   });
 
+  it("saves a due time, keeps it on other edits and drops it with the date", async () => {
+    const token = await newUser();
+    const created = await request(app)
+      .post("/api/tasks")
+      .set(bearer(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:30" });
+    expect(created.body.dueTime).toBe("14:30");
+    const renamed = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .set(bearer(token))
+      .send({ title: "Dentist checkup" });
+    expect(renamed.body.dueTime).toBe("14:30");
+    const undated = await request(app)
+      .patch(`/api/tasks/${created.body.id}`)
+      .set(bearer(token))
+      .send({ dueDate: null });
+    expect(undated.body).toMatchObject({ dueDate: null, dueTime: null });
+  });
+
   it("keeps the daily limit across a restart and under parallel requests", async () => {
     const email = `${randomUUID()}@example.com`;
     await request(app).post("/api/auth/register").send({ email, password: "password123" });

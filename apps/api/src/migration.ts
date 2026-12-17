@@ -133,6 +133,15 @@ const MIGRATION_011 = `
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS area TEXT;
 `;
 
+/**
+ * The same SQL as migrations/012_add_due_time.sql. An optional time on the
+ * due date, "HH:MM" in the user's own clock. Text, not TIME, so it comes back
+ * exactly as it was sent, with no time zone math.
+ */
+const MIGRATION_012 = `
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS due_time TEXT;
+`;
+
 export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "001_create_tasks", sql: MIGRATION_001 },
   { name: "002_add_users", sql: MIGRATION_002 },
@@ -145,6 +154,7 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "009_add_access_tokens", sql: MIGRATION_009 },
   { name: "010_add_usage_counts", sql: MIGRATION_010 },
   { name: "011_add_area", sql: MIGRATION_011 },
+  { name: "012_add_due_time", sql: MIGRATION_012 },
 ];
 
 /** Runs every migration in order. Safe to run twice: each one is idempotent. */

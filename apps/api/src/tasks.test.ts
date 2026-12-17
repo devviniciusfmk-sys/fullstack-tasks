@@ -471,4 +471,60 @@ describe("fullstack-tasks API", () => {
     );
     expect(next.area).toBe("health");
   });
+
+  it("keeps an optional time on the due date and refuses a time with no date", async () => {
+    const { app, token } = await authedApp();
+    const plain = await request(app)
+      .post("/api/tasks")
+      .set(auth(token))
+      .send({ title: "Plain", dueDate: "2026-12-18" });
+    expect(plain.body.dueTime).toBeNull();
+    for (const dueTime of ["9:30", "24:00", "12:60", "noon", 930]) {
+      const bad = await request(app)
+        .post("/api/tasks")
+        .set(auth(token))
+        .send({ title: "Bad", dueDate: "2026-12-18", dueTime });
+      expect(bad.status).toBe(400);
+      expect(bad.body.error).toMatch(/dueTime must be a time/);
+    }
+    const noDate = await request(app)
+      .post("/api/tasks")
+      .set(auth(token))
+      .send({ title: "No date", dueTime: "10:00" });
+    expect(noDate.status).toBe(400);
+    expect(noDate.body.error).toBe("dueTime needs a dueDate.");
+    const noDatePatch = await request(app)
+      .patch(
+        `/api/tasks/${(await request(app).post("/api/tasks").set(auth(token)).send({ title: "Undated" })).body.id}`,
+      )
+      .set(auth(token))
+      .send({ dueTime: "10:00" });
+    expect(noDatePatch.status).toBe(400);
+
+    const dentist = await request(app)
+      .post("/api/tasks")
+      .set(auth(token))
+      .send({ title: "Dentist", dueDate: "2026-12-18", dueTime: "14:30", repeat: "monthly" });
+    expect(dentist.status).toBe(201);
+    expect(dentist.body.dueTime).toBe("14:30");
+    const moved = await request(app)
+      .patch(`/api/tasks/${dentist.body.id}`)
+      .set(auth(token))
+      .send({ dueTime: "08:05" });
+    expect(moved.body.dueTime).toBe("08:05");
+    await request(app)
+      .patch(`/api/tasks/${dentist.body.id}`)
+      .set(auth(token))
+      .send({ status: "done" });
+    const list = await request(app).get("/api/tasks").set(auth(token));
+    const next = list.body.find(
+      (t: { title: string; status: string }) => t.title === "Dentist" && t.status === "todo",
+    );
+    expect(next).toMatchObject({ dueDate: "2027-01-18", dueTime: "08:05" });
+    const undated = await request(app)
+      .patch(`/api/tasks/${next.id}`)
+      .set(auth(token))
+      .send({ dueDate: null });
+    expect(undated.body.dueTime).toBeNull();
+  });
 });

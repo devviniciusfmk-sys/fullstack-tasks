@@ -13,6 +13,8 @@ export interface Task {
   priority: TaskPriority;
   /** Optional due date as "YYYY-MM-DD" (local calendar date), or null. */
   dueDate: string | null;
+  /** Optional time on the due date as "HH:MM" (local, 24h), or null. Needs a dueDate. */
+  dueTime: string | null;
   /** Id of the parent task when this is a subtask, or null. One level only. */
   parentId: number | null;
   repeat: RepeatRule;
@@ -40,6 +42,7 @@ export interface TaskInput {
   status?: TaskStatus;
   priority?: TaskPriority;
   dueDate?: string | null;
+  dueTime?: string | null;
   parentId?: number | null;
   repeat?: RepeatRule;
   area?: TaskArea | null;
@@ -82,6 +85,11 @@ export function isDueDate(value: unknown): value is string | null {
   return (
     date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
+}
+
+/** A valid due time is "HH:MM" on a 24 hour clock, or null (no time). */
+export function isDueTime(value: unknown): value is string | null {
+  return value === null || (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value));
 }
 
 export interface User {

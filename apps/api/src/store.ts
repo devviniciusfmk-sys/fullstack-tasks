@@ -79,6 +79,8 @@ export class MemoryTaskStore implements TaskStore {
       status: input.status ?? "todo",
       priority: input.priority ?? "medium",
       dueDate: input.dueDate ?? null,
+      // A time only means something on a day.
+      dueTime: input.dueDate ? (input.dueTime ?? null) : null,
       parentId: input.parentId ?? null,
       repeat: input.repeat ?? "none",
       area: input.area ?? null,
@@ -104,6 +106,8 @@ export class MemoryTaskStore implements TaskStore {
     if (input.parentId !== undefined) task.parentId = input.parentId;
     if (input.repeat !== undefined) task.repeat = input.repeat;
     if (input.area !== undefined) task.area = input.area;
+    if (input.dueTime !== undefined) task.dueTime = input.dueTime;
+    if (task.dueDate === null) task.dueTime = null;
     // completed_at follows the status: set when the task becomes done,
     // cleared when it leaves done, untouched on any other edit.
     if (task.status === "done" && !wasDone) {
@@ -213,6 +217,7 @@ function rowToTask(row: Record<string, unknown>): Task {
     status: row.status as TaskStatus,
     priority: row.priority as TaskPriority,
     dueDate,
+    dueTime: (row.due_time as string | null) ?? null,
     parentId: (row.parent_id as number | null) ?? null,
     repeat: (row.repeat as RepeatRule) ?? "none",
     area: (row.area as TaskArea | null) ?? null,
@@ -224,7 +229,7 @@ function rowToTask(row: Record<string, unknown>): Task {
 }
 
 const TASK_COLUMNS =
-  "id, title, description, status, priority, due_date, parent_id, repeat, area, created_at, updated_at, completed_at, deleted_at";
+  "id, title, description, status, priority, due_date, due_time, parent_id, repeat, area, created_at, updated_at, completed_at, deleted_at";
 
 /** PostgreSQL store. Plain SQL, no ORM. Tables are created by migrations 001 and 002. */
 export class PgTaskStore implements TaskStore {
@@ -263,8 +268,8 @@ export class PgTaskStore implements TaskStore {
 
   async create(userId: number, input: TaskInput): Promise<Task> {
     const { rows } = await this.pool.query(
-      `INSERT INTO tasks (user_id, title, description, status, priority, due_date, parent_id, repeat, area, completed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $4 = 'done' THEN now() ELSE NULL END)
+      `INSERT INTO tasks (user_id, title, description, status, priority, due_date, parent_id, repeat, area, due_time, completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $4 = 'done' THEN now() ELSE NULL END)
        RETURNING ${TASK_COLUMNS}`,
       [
         userId,
@@ -276,6 +281,7 @@ export class PgTaskStore implements TaskStore {
         input.parentId ?? null,
         input.repeat ?? "none",
         input.area ?? null,
+        input.dueDate ? (input.dueTime ?? null) : null,
       ],
     );
     return rowToTask(rows[0]);
@@ -293,22 +299,26 @@ export class PgTaskStore implements TaskStore {
         : newStatus !== "done" && current.status === "done"
           ? null
           : current.completedAt;
+    const dueDate = input.dueDate !== undefined ? input.dueDate : current.dueDate;
+    const dueTime =
+      dueDate === null ? null : input.dueTime !== undefined ? input.dueTime : current.dueTime;
     const { rows } = await this.pool.query(
       `UPDATE tasks
        SET title = $1, description = $2, status = $3, priority = $4, due_date = $5,
-           parent_id = $6, repeat = $7, area = $8, completed_at = $9, updated_at = now()
-       WHERE id = $10 AND user_id = $11
+           parent_id = $6, repeat = $7, area = $8, completed_at = $9, due_time = $10, updated_at = now()
+       WHERE id = $11 AND user_id = $12
        RETURNING ${TASK_COLUMNS}`,
       [
         input.title ?? current.title,
         input.description !== undefined ? input.description : current.description,
         input.status ?? current.status,
         input.priority ?? current.priority,
-        input.dueDate !== undefined ? input.dueDate : current.dueDate,
+        dueDate,
         input.parentId !== undefined ? input.parentId : current.parentId,
         input.repeat !== undefined ? input.repeat : current.repeat,
         input.area !== undefined ? input.area : current.area,
         completedAt,
+        dueTime,
         id,
         userId,
       ],

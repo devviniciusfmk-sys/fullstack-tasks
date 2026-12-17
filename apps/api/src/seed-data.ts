@@ -67,6 +67,7 @@ export function demoTasks(today = new Date().toISOString().slice(0, 10)): TaskIn
       status: "todo",
       priority: "medium",
       dueDate: day(1),
+      dueTime: "09:30",
       area: "health",
     },
     {
