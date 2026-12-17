@@ -71,6 +71,8 @@ export function useSpeech(
   // Every recording gets a number. Cancelling bumps it, so a microphone
   // permission or a clip that arrives late for an old number is dropped.
   const session = useRef(0);
+  // True while the browser's microphone permission prompt is open.
+  const pending = useRef(false);
   const finalRef = useRef(onFinal);
   finalRef.current = onFinal;
   const transcribeRef = useRef(transcribe);
@@ -87,6 +89,7 @@ export function useSpeech(
   /** Stops any recording or pending permission without sending anything. */
   const cancelRecording = useCallback(() => {
     session.current += 1;
+    pending.current = false;
     const rec = recorder.current;
     recorder.current = null;
     if (rec && rec.state !== "inactive") rec.stop();
@@ -106,7 +109,10 @@ export function useSpeech(
   useEffect(() => {
     if (!recordMode) return;
     const onHide = () => {
-      if (document.visibilityState === "hidden" && (recorder.current || stream.current)) {
+      if (
+        document.visibilityState === "hidden" &&
+        (pending.current || recorder.current || stream.current)
+      ) {
         cancelRecording();
         setListening(false);
         setInterim("");
@@ -145,15 +151,24 @@ export function useSpeech(
     };
 
     let media: MediaStream;
+    pending.current = true;
     try {
       media = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
+      if (id === session.current) pending.current = false;
       fail(ERRORS["not-allowed"]);
       return;
     }
-    if (id !== session.current) {
-      // Cancelled (closed, hidden, stopped) while the permission was open.
+    if (id === session.current) pending.current = false;
+    if (id !== session.current || document.visibilityState === "hidden") {
+      // Cancelled (closed, hidden, stopped) while the permission was open,
+      // or the page is hidden right now: release the mic, record nothing.
       for (const track of media.getTracks()) track.stop();
+      if (id === session.current) {
+        cancelRecording();
+        setListening(false);
+        setInterim("");
+      }
       return;
     }
     stream.current = media;

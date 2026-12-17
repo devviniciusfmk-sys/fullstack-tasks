@@ -403,7 +403,7 @@ export function Workspace({
                 ) : null}
               </p>
             </div>
-            {isTaskView && tasks.length > 0 ? (
+            {isTaskView && (tasks.length > 0 || view === "week") ? (
               <div className="view-tools">
                 {view === "week" ? (
                   <fieldset className="seg">
@@ -426,7 +426,7 @@ export function Workspace({
                     </button>
                   </fieldset>
                 ) : null}
-                {view === "week" && weekLayout === "grid" ? null : (
+                {tasks.length === 0 || (view === "week" && weekLayout === "grid") ? null : (
                   <>
                     <label className="select-ghost">
                       <ListFilter className="i i-sm ia-drop" aria-hidden="true" />

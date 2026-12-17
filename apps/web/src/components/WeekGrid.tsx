@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dateAfter } from "../dueDates";
 import type { Task } from "../types";
 import { AREA_LABELS, PRIORITY_LABELS } from "../types";
@@ -29,9 +29,36 @@ export function WeekGrid({
   const [offset, setOffset] = useState(0);
   const start = dateAfter(offset * 7, today);
   const columns = weekColumns(tasks, start, today);
+  const gridRef = useRef<HTMLElement>(null);
+  const rangeRef = useRef<HTMLParagraphElement>(null);
+  // Where focus goes after a control removes itself (a finished task, or
+  // "Back to today"), so keyboard users are never dropped on the page body.
+  const [refocus, setRefocus] = useState<
+    { date: string; index: number; taskId: number } | "range" | null
+  >(null);
+
+  useEffect(() => {
+    if (refocus === null) return;
+    let target: HTMLElement | null = null;
+    if (refocus !== "range") {
+      // Wait until the finished task has left the grid.
+      if (gridRef.current?.querySelector(`[data-task="${refocus.taskId}"]`)) return;
+      const boxes = gridRef.current?.querySelectorAll<HTMLInputElement>(
+        `[data-date="${refocus.date}"] input[type="checkbox"]`,
+      );
+      if (boxes && boxes.length > 0) target = boxes[Math.min(refocus.index, boxes.length - 1)];
+    }
+    (target ?? rangeRef.current)?.focus();
+    setRefocus(null);
+  });
+
+  function finish(task: Task, date: string, index: number): void {
+    onToggleDone(task);
+    setRefocus({ date, index, taskId: task.id });
+  }
 
   return (
-    <section className="week-grid" aria-label={`Week of ${weekRange(start)}`}>
+    <section ref={gridRef} className="week-grid" aria-label={`Week of ${weekRange(start)}`}>
       <div className="week-nav">
         <button
           type="button"
@@ -41,7 +68,10 @@ export function WeekGrid({
         >
           <ChevronLeft className="i i-sm" aria-hidden="true" />
         </button>
-        <p className="week-range">{weekRange(start)}</p>
+        {/* A status, so a screen reader says the new week after each arrow. */}
+        <p ref={rangeRef} className="week-range" role="status" tabIndex={-1}>
+          {weekRange(start)}
+        </p>
         <button
           type="button"
           className="icon-btn"
@@ -51,7 +81,14 @@ export function WeekGrid({
           <ChevronRight className="i i-sm" aria-hidden="true" />
         </button>
         {offset !== 0 ? (
-          <button type="button" className="btn btn-ghost" onClick={() => setOffset(0)}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setOffset(0);
+              setRefocus("range");
+            }}
+          >
             Back to today
           </button>
         ) : null}
@@ -65,6 +102,7 @@ export function WeekGrid({
         {columns.map((col) => (
           <li
             key={col.date}
+            data-date={col.date}
             className={`week-col${col.isToday ? " is-today" : ""}`}
             aria-label={`${col.weekday} ${col.day}${col.isToday ? ", today" : ""}: ${col.tasks.length} ${col.tasks.length === 1 ? "task" : "tasks"}`}
           >
@@ -78,14 +116,14 @@ export function WeekGrid({
               </p>
             ) : (
               <ul>
-                {col.tasks.map((task) => (
-                  <li key={task.id} className={`week-task p-${task.priority}`}>
+                {col.tasks.map((task, index) => (
+                  <li key={task.id} data-task={task.id} className={`week-task p-${task.priority}`}>
                     <div className="week-task-top">
                       <input
                         type="checkbox"
                         className="check"
                         checked={false}
-                        onChange={() => onToggleDone(task)}
+                        onChange={() => finish(task, col.date, index)}
                         aria-label={`Mark "${task.title}" as done`}
                       />
                       {task.area ? (

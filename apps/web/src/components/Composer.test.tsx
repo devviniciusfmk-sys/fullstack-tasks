@@ -267,6 +267,42 @@ describe("Composer", () => {
       unstub();
     });
 
+    it("records nothing when the tab is hidden while the permission is open, even after coming back", async () => {
+      let grant: (stream: unknown) => void = () => {};
+      const trackStop = vi.fn();
+      const created: FakeRecorder[] = [];
+      vi.stubGlobal(
+        "MediaRecorder",
+        class extends FakeRecorder {
+          constructor() {
+            super();
+            created.push(this);
+          }
+        },
+      );
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: { getUserMedia: () => new Promise((resolve) => (grant = resolve)) },
+      });
+      const transcribe = vi.fn();
+      render(<Composer onCreate={vi.fn()} onTranscribe={transcribe} />);
+      fireEvent.click(screen.getByRole("button", { name: "Add a task by voice" }));
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      // The user comes back before the permission answer arrives.
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      await act(async () => {
+        grant({ getTracks: () => [{ stop: trackStop }] });
+      });
+      expect(trackStop).toHaveBeenCalled();
+      expect(created).toHaveLength(0);
+      expect(transcribe).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Add a task by voice" })).toBeInTheDocument();
+      unstub();
+    });
+
     it("cancels without sending when the page is hidden while recording", async () => {
       stubRecorder();
       const transcribe = vi.fn();

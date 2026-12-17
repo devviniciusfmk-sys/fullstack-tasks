@@ -56,4 +56,39 @@ describe("WeekGrid", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
     expect(screen.getByText("Dentist")).toBeInTheDocument();
   });
+
+  it("keeps keyboard focus in the grid and announces the week", () => {
+    const one = task(1, { title: "First", dueDate: today, priority: "high" });
+    const two = task(2, { title: "Second", dueDate: today });
+    const { rerender } = render(
+      <WeekGrid
+        tasks={[one, two]}
+        today={today}
+        overdueCount={0}
+        onToggleDone={vi.fn()}
+        onShowOverdue={vi.fn()}
+      />,
+    );
+    // The range is a live status, so the new week is read out.
+    const range = screen.getByRole("status");
+    fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+    expect(range.textContent).not.toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+
+    // Finishing a task moves focus to the next one in that day.
+    fireEvent.click(screen.getByRole("checkbox", { name: 'Mark "First" as done' }));
+    rerender(
+      <WeekGrid
+        tasks={[{ ...one, status: "done" }, two]}
+        today={today}
+        overdueCount={0}
+        onToggleDone={vi.fn()}
+        onShowOverdue={vi.fn()}
+      />,
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole("checkbox", { name: 'Mark "Second" as done' }),
+    );
+  });
 });

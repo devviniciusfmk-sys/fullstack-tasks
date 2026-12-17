@@ -163,6 +163,22 @@ test("landing, login and workspace have no serious accessibility problems", asyn
   );
 });
 
+test("a new account can switch Next 7 days to the grid", async ({ page }) => {
+  await register(page);
+  const nav = page.getByRole("navigation", { name: "Views" });
+  if (await nav.isVisible()) {
+    await nav.getByRole("button", { name: "Next 7 days" }).click();
+  } else {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page
+      .getByRole("dialog", { name: "Menu" })
+      .getByRole("button", { name: "Next 7 days" })
+      .click();
+  }
+  await page.getByRole("button", { name: "Grid" }).click();
+  await expect(page.getByRole("region", { name: /^Week of/ })).toBeVisible();
+});
+
 test("a suggested area is saved on tap, and Next 7 days shows as a grid", async ({
   page,
   isMobile,
