@@ -236,29 +236,3 @@ export function createPhotoReader(env: NodeJS.ProcessEnv = process.env): PhotoRe
   }
   return new OpenRouterPhotoReader(key, models);
 }
-
-/**
- * Counts photo reads per user per UTC day, in memory. A restart resets it,
- * which is fine for a cap whose job is to stop one account from burning the
- * shared free quota.
- */
-export class DailyLimit {
-  private counts = new Map<string, number>();
-
-  constructor(
-    readonly max: number,
-    private now: () => Date = () => new Date(),
-  ) {}
-
-  /** Uses one unit for this user. Returns false when today's units are gone. */
-  take(userId: number): boolean {
-    const day = this.now().toISOString().slice(0, 10);
-    const key = `${userId}:${day}`;
-    const used = this.counts.get(key) ?? 0;
-    if (used >= this.max) return false;
-    // Drop yesterday's keys so the map does not grow forever.
-    for (const k of this.counts.keys()) if (!k.endsWith(day)) this.counts.delete(k);
-    this.counts.set(key, used + 1);
-    return true;
-  }
-}

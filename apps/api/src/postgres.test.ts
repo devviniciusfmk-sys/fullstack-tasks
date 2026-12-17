@@ -6,6 +6,7 @@ import { createApp } from "./app.js";
 import { applyMigrations } from "./migration.js";
 import { PgTaskStore } from "./store.js";
 import { hashToken, MAX_TOKENS_PER_USER, PgTokenStore } from "./tokens.js";
+import { PgDailyLimit } from "./usage.js";
 import { PgUserStore } from "./users.js";
 
 // The other API tests use the in-memory stores. This file runs the same
@@ -83,6 +84,22 @@ describe.skipIf(!url)("API on Postgres", () => {
 
     const afterRestore = await request(app).get("/api/tasks").set(bearer(token));
     expect(afterRestore.body).toHaveLength(2);
+  });
+
+  it("keeps the daily limit across a restart and under parallel requests", async () => {
+    const email = `${randomUUID()}@example.com`;
+    await request(app).post("/api/auth/register").send({ email, password: "password123" });
+    const { rows } = await pool.query("SELECT id FROM users WHERE email = $1", [email]);
+    const userId = rows[0].id as number;
+    const limit = new PgDailyLimit(pool, "voice", 3);
+    const results = await Promise.all(Array.from({ length: 6 }, () => limit.take(userId)));
+    expect(results.filter(Boolean)).toHaveLength(3);
+    // A new instance is what a restart (or a second server) sees.
+    expect(await new PgDailyLimit(pool, "voice", 3).take(userId)).toBe(false);
+    // Each kind and each day has its own count.
+    expect(await new PgDailyLimit(pool, "photo", 3).take(userId)).toBe(true);
+    const tomorrow = new PgDailyLimit(pool, "voice", 3, () => new Date(Date.now() + 86_400_000));
+    expect(await tomorrow.take(userId)).toBe(true);
   });
 
   it("filters by status and search in SQL", async () => {
