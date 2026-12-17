@@ -5,6 +5,8 @@ export interface SpokenTask {
   title: string;
   priority: TaskPriority | null;
   dueDate: string | null;
+  /** "HH:MM" when the sentence had a time ("at 3pm", "às 14h"), or null. */
+  dueTime: string | null;
   repeat: RepeatRule | null;
 }
 
@@ -90,6 +92,43 @@ function findDueDate(text: string, today: string): [string | null, string] {
   return [null, rest];
 }
 
+const PERIOD = "(?:\\s+(?:da|de) (tarde|noite|manh[ãa]))?";
+
+// Only clear clock talk counts: "3pm", "15:30", "14h30", "às 14h", "às 9
+// horas". A bare number ("chapter 4") or a length ("study 2h", "2 horas")
+// stays in the title.
+const AT = "(?:at |[àa]s )";
+const TIME_RULES: RegExp[] = [
+  words(`${AT}?(\\d{1,2})(?::(\\d{2}))?\\s*([ap])\\.?m\\.?`),
+  words(`${AT}?(\\d{1,2})(?::|h)(\\d{2})()${PERIOD}`),
+  words(`${AT}(\\d{1,2})(?:h| horas?| o'?clock)()()${PERIOD}`),
+  words(`${AT}(\\d{1,2})()()\\s+(?:da|de) (tarde|noite|manh[ãa])`),
+];
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function findDueTime(text: string): [string | null, string] {
+  for (const pattern of TIME_RULES) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    let hours = Number(match[1]);
+    const minutes = Number(match[2] ?? 0);
+    const half = match[3]?.toLowerCase();
+    const period = match[4]?.toLowerCase();
+    if (half) {
+      if (hours < 1 || hours > 12) continue;
+      hours = (hours % 12) + (half === "p" ? 12 : 0);
+    } else if ((period === "tarde" || period === "noite") && hours < 12) {
+      hours += 12;
+    }
+    if (hours > 23 || minutes > 59) continue;
+    return [`${pad(hours)}:${pad(minutes)}`, text.replace(match[0], " ")];
+  }
+  return [null, text];
+}
+
 /**
  * Turns what the user said into a task draft. "Send the invoice tomorrow,
  * high priority" becomes the title "Send the invoice", due tomorrow, high.
@@ -116,7 +155,10 @@ export function parseSpokenTask(transcript: string, today = todayString()): Spok
       break;
     }
   }
-  const [dueDate, left] = findDueDate(rest, today);
+  const [dueTime, withoutTime] = findDueTime(rest);
+  const [spokenDate, left] = findDueDate(withoutTime, today);
+  // "Dentist at 3pm" with no day means today; the draft shows it before saving.
+  const dueDate = spokenDate ?? (dueTime ? today : null);
 
   const title = left
     .replace(/\s+/g, " ")
@@ -130,6 +172,7 @@ export function parseSpokenTask(transcript: string, today = todayString()): Spok
     title: title.charAt(0).toUpperCase() + title.slice(1),
     priority,
     dueDate,
+    dueTime,
     repeat,
   };
 }

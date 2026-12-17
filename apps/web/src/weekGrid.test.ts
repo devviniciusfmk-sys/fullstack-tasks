@@ -12,6 +12,7 @@ function task(id: number, overrides: Partial<Task> = {}): Task {
     status: "todo",
     priority: "medium",
     dueDate: null,
+    dueTime: null,
     parentId: null,
     repeat: "none",
     createdAt: "2026-12-10T10:00:00.000Z",
@@ -49,6 +50,19 @@ describe("weekColumns", () => {
     expect(cols[0].tasks.map((t) => t.id)).toEqual([2, 1]);
     expect(cols[2].tasks.map((t) => t.id)).toEqual([3]);
     expect(cols.flatMap((c) => c.tasks).map((t) => t.id)).not.toContain(6);
+  });
+
+  it("puts timed tasks first in a day, by the clock", () => {
+    const [today] = weekColumns(
+      [
+        task(1, { dueDate: TODAY, priority: "high" }),
+        task(2, { dueDate: TODAY, dueTime: "16:00", priority: "low" }),
+        task(3, { dueDate: TODAY, dueTime: "09:30" }),
+      ],
+      TODAY,
+      TODAY,
+    );
+    expect(today.tasks.map((t) => t.id)).toEqual([3, 2, 1]);
   });
 
   it("pages to the next week", () => {

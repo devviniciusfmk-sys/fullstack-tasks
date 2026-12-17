@@ -1,5 +1,5 @@
 import { dateAfter } from "./dueDates";
-import { sortTasks } from "./sortTasks";
+import { byTimeOfDay, sortTasks } from "./sortTasks";
 import type { Task } from "./types";
 
 export interface WeekColumn {
@@ -9,7 +9,7 @@ export interface WeekColumn {
   /** "17" */
   day: string;
   isToday: boolean;
-  /** Open top-level tasks due that day, highest priority first. */
+  /** Open top-level tasks due that day: timed ones by the clock, then by priority. */
   tasks: Task[];
 }
 
@@ -39,7 +39,7 @@ export function weekColumns(tasks: Task[], start: string, today: string): WeekCo
       date,
       ...parts(date),
       isToday: date === today,
-      tasks: open.filter((t) => t.dueDate === date),
+      tasks: byTimeOfDay(open.filter((t) => t.dueDate === date)),
     });
   }
   return columns;

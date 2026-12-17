@@ -26,6 +26,7 @@ export interface NewTaskInput {
   description: string;
   priority: TaskPriority;
   dueDate: string | null;
+  dueTime: string | null;
   repeat: RepeatRule;
   area: TaskArea | null;
 }

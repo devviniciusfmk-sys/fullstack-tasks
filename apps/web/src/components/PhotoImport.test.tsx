@@ -21,8 +21,14 @@ beforeEach(() => {
 describe("PhotoImport", () => {
   it("shows the drafts and adds only the ones the user keeps, after edits", async () => {
     api.readPhoto.mockResolvedValue([
-      { title: "Dentist appointment", dueDate: "2026-12-18", priority: "high", notes: "14:30" },
-      { title: "Bring the X-ray", dueDate: null, priority: "medium", notes: null },
+      {
+        title: "Dentist appointment",
+        dueDate: "2026-12-18",
+        dueTime: "14:30",
+        priority: "high",
+        notes: "Dr. Lima",
+      },
+      { title: "Bring the X-ray", dueDate: null, dueTime: null, priority: "medium", notes: null },
     ]);
     const onCreate = vi.fn().mockResolvedValue(true);
     const onClose = vi.fn();
@@ -44,9 +50,10 @@ describe("PhotoImport", () => {
     expect(onCreate).toHaveBeenCalledTimes(1);
     expect(onCreate).toHaveBeenCalledWith({
       title: "Dentist at 14:30",
-      description: "14:30",
+      description: "Dr. Lima",
       priority: "high",
       dueDate: "2026-12-18",
+      dueTime: "14:30",
       repeat: "none",
     });
   });

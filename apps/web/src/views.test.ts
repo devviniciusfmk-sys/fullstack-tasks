@@ -12,6 +12,7 @@ function task(id: number, overrides: Partial<Task> = {}): Task {
     status: "todo",
     priority: "medium",
     dueDate: null,
+    dueTime: null,
     parentId: null,
     repeat: "none",
     createdAt: `2026-12-0${(id % 9) + 1}T10:00:00.000Z`,
@@ -61,6 +62,20 @@ describe("groupTasks", () => {
       ["Today", [2]],
       ["Fri, Dec 18", [3]],
     ]);
+  });
+
+  it("orders a day by the clock in every view and sort, untimed tasks last", () => {
+    const day = [
+      task(20, { dueDate: TODAY, priority: "high" }),
+      task(21, { dueDate: TODAY, dueTime: "15:00", priority: "low" }),
+      task(22, { dueDate: TODAY, dueTime: "08:00", priority: "medium" }),
+    ];
+    for (const view of ["today", "week", "all"] as const) {
+      for (const order of ["priority", "dueDate", "newest"] as const) {
+        const group = groupTasks(day, view, TODAY, order).find((g) => g.title.includes("oday"));
+        expect(group?.tasks.map((t) => t.id)).toEqual([22, 21, 20]);
+      }
+    }
   });
 
   it("marks the overdue group so it can be shown in red", () => {
