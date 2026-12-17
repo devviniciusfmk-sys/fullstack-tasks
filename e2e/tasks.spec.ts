@@ -97,6 +97,40 @@ test("an AI agent token adds a task through the API", async ({ page, request, is
   await expect(page.locator(".task", { hasText: "Added by Claude" })).toBeVisible();
 });
 
+test("a photo becomes task drafts that the user reviews before saving", async ({ page }) => {
+  // The vision model is outside the test: the API answer is stubbed, the
+  // rest (upload, resize, review, save) is the real app and API.
+  await page.route("**/api/features", (route) => route.fulfill({ json: { photoImport: true } }));
+  await page.route("**/api/tasks/from-photo", (route) =>
+    route.fulfill({
+      json: {
+        drafts: [
+          { title: "Dentist appointment", dueDate: null, priority: "high", notes: "14:30" },
+          { title: "Bring the X-ray", dueDate: null, priority: "medium", notes: null },
+        ],
+      },
+    }),
+  );
+  await register(page);
+  await page.getByRole("button", { name: "Add tasks from a photo" }).click();
+  const dialog = page.getByRole("dialog", { name: "Tasks from a photo" });
+  await dialog.getByLabel("Photo").setInputFiles("apps/web/public/pwa-192.png");
+  await expect(dialog.getByRole("list", { name: "Suggested tasks" })).toBeVisible();
+
+  const axe = await new AxeBuilder({ page }).include(".agent-dialog").analyze();
+  expect(axe.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual(
+    [],
+  );
+
+  await dialog.getByRole("checkbox", { name: 'Add "Dentist appointment"' }).check();
+  await dialog.getByRole("button", { name: "Add 1 task" }).click();
+  await expect(dialog).toBeHidden();
+  // Undated tasks are not in Today; the empty state links to All tasks.
+  await page.getByRole("button", { name: "Open All tasks" }).click();
+  await expect(page.locator(".task", { hasText: "Dentist appointment" })).toBeVisible();
+  await expect(page.locator(".task", { hasText: "Bring the X-ray" })).toHaveCount(0);
+});
+
 test("landing, login and workspace have no serious accessibility problems", async ({ page }) => {
   await page.goto("/");
   // Scroll once so every section has faded in before axe reads the colors.

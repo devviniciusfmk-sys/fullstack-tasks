@@ -1,8 +1,10 @@
 import cors from "cors";
 import express, { type Express } from "express";
 import { getJwtSecret, requireAuth } from "./auth.js";
+import { createPhotoReader, DailyLimit, type PhotoReader, parseDailyLimit } from "./photo.js";
 import { authRouter } from "./routes/auth.js";
 import { demoRouter } from "./routes/demo.js";
+import { photoRouter } from "./routes/photo.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { tokensRouter } from "./routes/tokens.js";
 import { createStore, type TaskStore } from "./store.js";
@@ -14,12 +16,24 @@ export function createApp(
   userStore: UserStore = createUserStore(),
   jwtSecret: string = getJwtSecret(),
   tokenStore: TokenStore = createTokenStore(),
+  photoReader: PhotoReader | null = createPhotoReader(),
 ): Express {
   const app = express();
   app.use(cors());
+  // Before the global JSON parser: photos need a bigger body limit.
+  const photoLimit = new DailyLimit(parseDailyLimit(process.env.PHOTO_DAILY_LIMIT));
+  app.use(
+    "/api/tasks/from-photo",
+    requireAuth(jwtSecret, tokenStore),
+    photoRouter(photoReader, photoLimit),
+  );
   app.use(express.json());
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+  // Which optional features this server has, so the app can hide a button.
+  app.get("/api/features", (_req, res) => {
+    res.json({ photoImport: photoReader !== null });
   });
   app.use("/api/auth/tokens", tokensRouter(userStore, tokenStore, jwtSecret));
   app.use("/api/auth", authRouter(userStore, jwtSecret));

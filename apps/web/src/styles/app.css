@@ -2163,3 +2163,50 @@ kbd {
     display: none;
   }
 }
+
+/* ---------- Tasks from a photo ---------- */
+.photo-review {
+  display: grid;
+  gap: 12px;
+}
+
+.photo-thumb {
+  max-height: 160px;
+  max-width: 100%;
+  justify-self: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+
+.photo-drafts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-drafts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.photo-drafts input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 8px;
+  accent-color: var(--accent);
+}
+
+.photo-draft-text {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+
+.photo-draft-text small {
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -95,3 +95,10 @@ Format: context → decision → cost.
 - **Cost:** A new table and a second way to log in, which is more to secure. The server is not on npm yet, so you run it from a clone. A remote (HTTP + OAuth) server, which would work in claude.ai and ChatGPT without a clone, is not built.
 - **Decided by:** Claude Code, asked for by Vinicius
 
+## D14 · Photo to tasks with a vision model on the server (2026-12-16)
+
+- **Context:** Appointments and bills often arrive on paper or as a picture. Typing them is the step people skip. Vinicius asked for "a photo that pulls out the appointment", with the AI in the backend so it stays his product and not the user's own AI.
+- **Decision:** `POST /api/tasks/from-photo` sends a resized JPEG (max 1600 px, done in the browser) to OpenRouter with a JSON schema for up to 5 drafts. The default model is `openrouter/free`, a router that picks a free model that can read images; `PHOTO_MODELS` can list others, tried in order. Paid models are refused unless `ALLOW_PAID_MODELS=1`. Each account can read 10 photos a day (in memory, reset on restart). The API checks the image bytes before using the limit, cleans every draft before returning it and never saves; the app shows a review list with nothing ticked, and says before upload that the photo goes to OpenRouter. `openrouter/free` is allowed although it has no `:free` suffix, because it is OpenRouter's router over free models only.
+- **Cost:** Free models are slower and less reliable than paid ones, and the router may pick a weaker model. The photo goes to OpenRouter and the model's provider. The daily count resets when the free API restarts. The real model was not called from my build machine (its network blocks OpenRouter); tests stub it.
+- **Decided by:** Claude Code, asked for by Vinicius
+
