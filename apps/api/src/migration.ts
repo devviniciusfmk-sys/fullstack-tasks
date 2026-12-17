@@ -109,6 +109,15 @@ CREATE TABLE IF NOT EXISTS access_tokens (
 CREATE INDEX IF NOT EXISTS access_tokens_user_id_idx ON access_tokens (user_id);
 `;
 
+/**
+ * The same SQL as migrations/010_add_area.sql. An optional life area per
+ * task (work, health, ...). The API checks the value; the column stays
+ * plain text so adding an area later needs no migration.
+ */
+const MIGRATION_010 = `
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS area TEXT;
+`;
+
 export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "001_create_tasks", sql: MIGRATION_001 },
   { name: "002_add_users", sql: MIGRATION_002 },
@@ -119,6 +128,7 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "007_add_completed_at", sql: MIGRATION_007 },
   { name: "008_add_deleted_at", sql: MIGRATION_008 },
   { name: "009_add_access_tokens", sql: MIGRATION_009 },
+  { name: "010_add_area", sql: MIGRATION_010 },
 ];
 
 /** Runs every migration in order. Safe to run twice: each one is idempotent. */

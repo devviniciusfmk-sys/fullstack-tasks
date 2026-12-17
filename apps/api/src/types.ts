@@ -2,6 +2,8 @@ export type TaskStatus = "todo" | "in_progress" | "done";
 export type TaskPriority = "low" | "medium" | "high";
 /** How a task repeats after it is marked done: "none" means it does not repeat. */
 export type RepeatRule = "none" | "daily" | "weekly" | "monthly";
+/** A small fixed set of life areas. A short list is easier to scan than free tags. */
+export type TaskArea = "work" | "personal" | "health" | "home" | "money" | "learning";
 
 export interface Task {
   id: number;
@@ -14,6 +16,8 @@ export interface Task {
   /** Id of the parent task when this is a subtask, or null. One level only. */
   parentId: number | null;
   repeat: RepeatRule;
+  /** Life area, or null when the user did not pick one. Suggested, never set on its own. */
+  area: TaskArea | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -38,6 +42,7 @@ export interface TaskInput {
   dueDate?: string | null;
   parentId?: number | null;
   repeat?: RepeatRule;
+  area?: TaskArea | null;
 }
 
 export const STATUSES: TaskStatus[] = ["todo", "in_progress", "done"];
@@ -59,6 +64,13 @@ export const REPEAT_RULES: RepeatRule[] = ["none", "daily", "weekly", "monthly"]
 
 export function isRepeatRule(value: unknown): value is RepeatRule {
   return typeof value === "string" && (REPEAT_RULES as string[]).includes(value);
+}
+
+export const AREAS: TaskArea[] = ["work", "personal", "health", "home", "money", "learning"];
+
+/** A known area, or null (no area). */
+export function isArea(value: unknown): value is TaskArea | null {
+  return value === null || (typeof value === "string" && (AREAS as string[]).includes(value));
 }
 
 /** A valid due date is "YYYY-MM-DD" and a real calendar date, or null (no due date). */
