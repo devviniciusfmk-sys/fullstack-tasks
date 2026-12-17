@@ -122,7 +122,7 @@ test("a photo becomes task drafts that the user reviews before saving", async ({
     [],
   );
 
-  await dialog.getByRole("checkbox", { name: 'Add "Bring the X-ray"' }).uncheck();
+  await dialog.getByRole("checkbox", { name: 'Add "Dentist appointment"' }).check();
   await dialog.getByRole("button", { name: "Add 1 task" }).click();
   await expect(dialog).toBeHidden();
   // Undated tasks are not in Today; the empty state links to All tasks.

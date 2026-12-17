@@ -52,7 +52,9 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
       const image = await photoToDataUrl(file);
       setPreview(image);
       const drafts = await readPhoto(image);
-      setRows(drafts.map((d) => ({ ...d, keep: true })));
+      // Nothing starts ticked: the photo's text steered the model, so each
+      // draft is added only after the user has read it and chosen it.
+      setRows(drafts.map((d) => ({ ...d, keep: false })));
       setStage("review");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not read the photo.");
@@ -125,6 +127,10 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                 Take a photo of an appointment card, a bill, a flyer or a note. NextUp suggests the
                 tasks it sees, and you choose which to add.
               </p>
+              <p className="agent-warn">
+                Your photo is sent to OpenRouter, an AI service, to read it. NextUp does not keep
+                the photo.
+              </p>
               <button
                 type="button"
                 className="btn btn-primary"
@@ -145,9 +151,12 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
           {stage === "review" ? (
             <div className="photo-review">
               {preview ? <img className="photo-thumb" src={preview} alt="What you sent" /> : null}
-              {rows.length === 0 ? (
-                <p className="agent-empty">No tasks found in this photo.</p>
-              ) : (
+              <p className="agent-empty">
+                {rows.length === 0
+                  ? "No tasks found in this photo."
+                  : "Read each suggestion and tick the ones to add."}
+              </p>
+              {rows.length === 0 ? null : (
                 <ul className="photo-drafts" aria-label="Suggested tasks">
                   {rows.map((row, i) => (
                     <li key={i}>
