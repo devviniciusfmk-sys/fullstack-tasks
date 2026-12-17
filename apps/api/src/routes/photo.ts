@@ -1,7 +1,8 @@
 import express, { type Request, type Response, Router } from "express";
 import type { AuthedRequest } from "../auth.js";
-import { type DailyLimit, isImageDataUrl, type PhotoReader, PhotoReaderError } from "../photo.js";
+import { isImageDataUrl, type PhotoReader, PhotoReaderError } from "../photo.js";
 import { isDueDate } from "../types.js";
+import type { DailyLimit } from "../usage.js";
 
 /**
  * POST /api/tasks/from-photo: returns task drafts read from a photo. It
@@ -29,7 +30,7 @@ export function photoRouter(reader: PhotoReader | null, limit: DailyLimit): Rout
       typeof body.today === "string" && isDueDate(body.today)
         ? body.today
         : new Date().toISOString().slice(0, 10);
-    if (!limit.take((req as AuthedRequest).userId)) {
+    if (!(await limit.take((req as AuthedRequest).userId))) {
       res
         .status(429)
         .json({ error: `You can read up to ${limit.max} photos a day. Try tomorrow.` });

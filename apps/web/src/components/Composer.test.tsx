@@ -156,6 +156,7 @@ describe("Composer", () => {
       mimeType = "audio/webm";
       ondataavailable: ((e: { data: Blob }) => void) | null = null;
       onstop: (() => void) | null = null;
+      onerror: (() => void) | null = null;
       constructor() {
         FakeRecorder.last = this;
       }
@@ -199,7 +200,7 @@ describe("Composer", () => {
       });
       expect(screen.getByRole("button", { name: "Stop listening" })).toBeInTheDocument();
       expect(screen.getByLabelText("Task title")).toHaveValue(
-        "Listening… tap the mic again to stop. The clip goes to Groq, a speech service, to turn it into text.",
+        "Listening… tap the mic again to stop.",
       );
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Stop listening" }));
@@ -208,6 +209,78 @@ describe("Composer", () => {
       expect((transcribe.mock.calls[0][0] as Blob).type).toBe("audio/webm");
       expect(stopTrack).toHaveBeenCalled();
       expect(screen.getByLabelText("Task title")).toHaveValue("Call the bank");
+      unstub();
+    });
+
+    it("says before the first tap that the audio goes to Groq", () => {
+      stubRecorder();
+      render(<Composer onCreate={vi.fn()} onTranscribe={vi.fn()} />);
+      const mic = screen.getByRole("button", { name: "Add a task by voice" });
+      expect(mic).toHaveAccessibleDescription(/sends it to Groq/);
+      expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+      unstub();
+    });
+
+    it("records and sends nothing when the composer closes while the permission is open", async () => {
+      let grant: (stream: unknown) => void = () => {};
+      const trackStop = vi.fn();
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: { getUserMedia: () => new Promise((resolve) => (grant = resolve)) },
+      });
+      const created: FakeRecorder[] = [];
+      const Spy = class extends FakeRecorder {
+        constructor() {
+          super();
+          created.push(this);
+        }
+      };
+      vi.stubGlobal("MediaRecorder", Spy);
+      const transcribe = vi.fn();
+      const { unmount } = render(<Composer onCreate={vi.fn()} onTranscribe={transcribe} />);
+      fireEvent.click(screen.getByRole("button", { name: "Add a task by voice" }));
+      unmount();
+      await act(async () => {
+        grant({ getTracks: () => [{ stop: trackStop }] });
+      });
+      expect(created).toHaveLength(0);
+      expect(trackStop).toHaveBeenCalled();
+      expect(transcribe).not.toHaveBeenCalled();
+      unstub();
+    });
+
+    it("drops the clip and keeps the typed title when the recorder fails", async () => {
+      stubRecorder();
+      const transcribe = vi.fn();
+      render(<Composer onCreate={vi.fn()} onTranscribe={transcribe} />);
+      fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Typed title" } });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Add a task by voice" }));
+      });
+      await act(async () => {
+        FakeRecorder.last.onerror?.();
+        FakeRecorder.last.stop();
+      });
+      expect(transcribe).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Task title")).toHaveValue("Typed title");
+      expect(screen.getByRole("status")).toHaveTextContent(/Voice input stopped/);
+      unstub();
+    });
+
+    it("cancels without sending when the page is hidden while recording", async () => {
+      stubRecorder();
+      const transcribe = vi.fn();
+      render(<Composer onCreate={vi.fn()} onTranscribe={transcribe} />);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Add a task by voice" }));
+      });
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+      expect(transcribe).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Add a task by voice" })).toBeInTheDocument();
       unstub();
     });
 

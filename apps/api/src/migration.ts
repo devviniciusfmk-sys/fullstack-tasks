@@ -110,11 +110,26 @@ CREATE INDEX IF NOT EXISTS access_tokens_user_id_idx ON access_tokens (user_id);
 `;
 
 /**
- * The same SQL as migrations/010_add_area.sql. An optional life area per
+ * The same SQL as migrations/010_add_usage_counts.sql. Daily caps for photo
+ * reads and voice clips, kept in the database so a restart does not reset
+ * them. One row per account, kind and UTC day.
+ */
+const MIGRATION_010 = `
+CREATE TABLE IF NOT EXISTS usage_counts (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  day DATE NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (user_id, kind, day)
+);
+`;
+
+/**
+ * The same SQL as migrations/011_add_area.sql. An optional life area per
  * task (work, health, ...). The API checks the value; the column stays
  * plain text so adding an area later needs no migration.
  */
-const MIGRATION_010 = `
+const MIGRATION_011 = `
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS area TEXT;
 `;
 
@@ -128,7 +143,8 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "007_add_completed_at", sql: MIGRATION_007 },
   { name: "008_add_deleted_at", sql: MIGRATION_008 },
   { name: "009_add_access_tokens", sql: MIGRATION_009 },
-  { name: "010_add_area", sql: MIGRATION_010 },
+  { name: "010_add_usage_counts", sql: MIGRATION_010 },
+  { name: "011_add_area", sql: MIGRATION_011 },
 ];
 
 /** Runs every migration in order. Safe to run twice: each one is idempotent. */

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
@@ -8,14 +9,19 @@ import {
   audioType,
   createTranscriber,
   GroqTranscriber,
+  inspectAudio,
   isAudio,
   type Transcriber,
   TranscriberError,
   whisperLanguage,
 } from "./voice.js";
 
-// A clip that starts like a real WebM file (EBML header) followed by padding.
-const WEBM = Buffer.concat([Buffer.from("1a45dfa3", "hex"), Buffer.alloc(60)]);
+// Real clips: a 2 s WebM recorded by Chrome's MediaRecorder (fake mic tone),
+// and test tones made with ffmpeg. No human voice in any of them.
+const clip = (name: string) => readFileSync(new URL(`./fixtures/audio/${name}`, import.meta.url));
+const WEBM = clip("chrome.webm");
+// Right first bytes, no real audio inside.
+const HEADER_ONLY = Buffer.concat([Buffer.from("1a45dfa3", "hex"), Buffer.alloc(60)]);
 
 async function setup(transcriber: Transcriber | null) {
   const app = createApp(
@@ -61,6 +67,18 @@ describe("POST /api/tasks/from-voice", () => {
       .set("Content-Type", "audio/webm")
       .send(Buffer.from("not audio at all, just some text"));
     expect(fake.status).toBe(400);
+    const headerOnly = await request(app)
+      .post("/api/tasks/from-voice")
+      .set(auth)
+      .set("Content-Type", "audio/webm")
+      .send(HEADER_ONLY);
+    expect(headerOnly.status).toBe(400);
+    const videoOnly = await request(app)
+      .post("/api/tasks/from-voice")
+      .set(auth)
+      .set("Content-Type", "audio/webm")
+      .send(clip("video-only.webm"));
+    expect(videoOnly.status).toBe(400);
     const wrongType = await request(app)
       .post("/api/tasks/from-voice")
       .set(auth)
@@ -79,6 +97,31 @@ describe("POST /api/tasks/from-voice", () => {
       .send(WEBM);
     expect(res.status).toBe(503);
     expect((await request(app).get("/api/features")).body.voiceTranscribe).toBe(false);
+  });
+
+  it("measures the length on the server and refuses a clip over 15 s without using the limit", async () => {
+    vi.stubEnv("VOICE_DAILY_LIMIT", "1");
+    try {
+      const transcribe = vi.fn().mockResolvedValue("ok");
+      const { app, auth } = await setup({ transcribe });
+      const long = await request(app)
+        .post("/api/tasks/from-voice")
+        .set(auth)
+        .set("Content-Type", "audio/ogg")
+        .send(clip("long.ogg"));
+      expect(long.status).toBe(400);
+      expect(long.body.error).toBe("Voice clips can be up to 15 seconds.");
+      expect(transcribe).not.toHaveBeenCalled();
+      // The one clip of the day is still there.
+      const ok = await request(app)
+        .post("/api/tasks/from-voice")
+        .set(auth)
+        .set("Content-Type", "audio/ogg")
+        .send(clip("clip.ogg"));
+      expect(ok.status).toBe(200);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("stops at the daily limit", async () => {
@@ -113,6 +156,26 @@ describe("POST /api/tasks/from-voice", () => {
 });
 
 describe("audio checks", () => {
+  it("reads the length of real clips in each format", async () => {
+    expect(await inspectAudio("audio/webm", WEBM)).toMatchObject({ ok: true });
+    expect(await inspectAudio("audio/webm", clip("clip.webm"))).toMatchObject({ ok: true });
+    expect(await inspectAudio("audio/ogg", clip("clip.ogg"))).toEqual({ ok: true, seconds: 2 });
+    expect(await inspectAudio("audio/mp4", clip("clip.m4a"))).toMatchObject({ ok: true });
+    expect(await inspectAudio("audio/wav", clip("clip.wav"))).toEqual({ ok: true, seconds: 1 });
+    expect(await inspectAudio("audio/ogg", clip("long.ogg"))).toEqual({
+      ok: false,
+      reason: "too-long",
+    });
+    expect(await inspectAudio("audio/webm", HEADER_ONLY)).toEqual({
+      ok: false,
+      reason: "unreadable",
+    });
+    expect(await inspectAudio("audio/webm", clip("video-only.webm"))).toEqual({
+      ok: false,
+      reason: "unreadable",
+    });
+  });
+
   it("knows each format by its first bytes", () => {
     expect(isAudio("audio/webm", WEBM)).toBe(true);
     expect(isAudio("audio/ogg", Buffer.concat([Buffer.from("OggS"), Buffer.alloc(20)]))).toBe(true);

@@ -1,7 +1,7 @@
 import cors from "cors";
 import express, { type Express } from "express";
 import { getJwtSecret, requireAuth } from "./auth.js";
-import { createPhotoReader, DailyLimit, type PhotoReader, parseDailyLimit } from "./photo.js";
+import { createPhotoReader, type PhotoReader, parseDailyLimit } from "./photo.js";
 import { authRouter } from "./routes/auth.js";
 import { demoRouter } from "./routes/demo.js";
 import { photoRouter } from "./routes/photo.js";
@@ -10,6 +10,7 @@ import { tokensRouter } from "./routes/tokens.js";
 import { voiceRouter } from "./routes/voice.js";
 import { createStore, type TaskStore } from "./store.js";
 import { createTokenStore, type TokenStore } from "./tokens.js";
+import { createDailyLimit, type DailyLimit } from "./usage.js";
 import { createUserStore, type UserStore } from "./users.js";
 import { createTranscriber, type Transcriber } from "./voice.js";
 
@@ -20,23 +21,26 @@ export function createApp(
   tokenStore: TokenStore = createTokenStore(),
   photoReader: PhotoReader | null = createPhotoReader(),
   transcriber: Transcriber | null = createTranscriber(),
+  limits: { photo: DailyLimit; voice: DailyLimit } = {
+    photo: createDailyLimit("photo", parseDailyLimit(process.env.PHOTO_DAILY_LIMIT)),
+    voice: createDailyLimit(
+      "voice",
+      parseDailyLimit(process.env.VOICE_DAILY_LIMIT, "VOICE_DAILY_LIMIT", 30),
+    ),
+  },
 ): Express {
   const app = express();
   app.use(cors());
   // Before the global JSON parser: photos and audio need a bigger body limit.
-  const photoLimit = new DailyLimit(parseDailyLimit(process.env.PHOTO_DAILY_LIMIT));
   app.use(
     "/api/tasks/from-photo",
     requireAuth(jwtSecret, tokenStore),
-    photoRouter(photoReader, photoLimit),
-  );
-  const voiceLimit = new DailyLimit(
-    parseDailyLimit(process.env.VOICE_DAILY_LIMIT, "VOICE_DAILY_LIMIT", 30),
+    photoRouter(photoReader, limits.photo),
   );
   app.use(
     "/api/tasks/from-voice",
     requireAuth(jwtSecret, tokenStore),
-    voiceRouter(transcriber, voiceLimit),
+    voiceRouter(transcriber, limits.voice),
   );
   app.use(express.json());
   app.get("/health", (_req, res) => {
