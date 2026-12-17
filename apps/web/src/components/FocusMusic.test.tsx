@@ -17,6 +17,9 @@ describe("FocusMusic", () => {
       "src",
       `https://open.spotify.com/embed/playlist/${ID}`,
     );
+    const player = screen.getByTitle("Spotify player");
+    expect(player.getAttribute("sandbox")).toContain("allow-scripts");
+    expect(player.getAttribute("allow")).not.toContain("clipboard-write");
     unmount();
     render(<FocusMusic />);
     expect(screen.getByTitle("Spotify player")).toBeInTheDocument();

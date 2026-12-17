@@ -22,6 +22,13 @@ describe("spotifyEmbedUrl", () => {
     expect(spotifyEmbedUrl(`https://open.spotify.com/user/${ID}`)).toBeNull();
     expect(spotifyEmbedUrl("https://open.spotify.com/playlist/short")).toBeNull();
   });
+
+  it("refuses a link with a login part, another port or extra path", () => {
+    expect(spotifyEmbedUrl(`https://user:pass@open.spotify.com/playlist/${ID}`)).toBeNull();
+    expect(spotifyEmbedUrl(`https://user@open.spotify.com/playlist/${ID}`)).toBeNull();
+    expect(spotifyEmbedUrl(`https://open.spotify.com:8443/playlist/${ID}`)).toBeNull();
+    expect(spotifyEmbedUrl(`https://open.spotify.com/playlist/${ID}/extra`)).toBeNull();
+  });
 });
 
 describe("focus music storage", () => {

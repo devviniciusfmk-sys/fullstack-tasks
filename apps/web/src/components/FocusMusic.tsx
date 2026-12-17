@@ -41,7 +41,9 @@ export function FocusMusic() {
           width="100%"
           height="80"
           loading="lazy"
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="strict-origin-when-cross-origin"
         />
         <div className="focus-music-actions">
           <button

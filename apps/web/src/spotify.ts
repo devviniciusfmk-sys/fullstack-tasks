@@ -25,11 +25,21 @@ export function spotifyEmbedUrl(input: string): string | null {
     } catch {
       return null;
     }
-    if (url.protocol !== "https:" || url.hostname !== "open.spotify.com") return null;
+    // Only the plain Spotify host: no login part, no other port.
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "open.spotify.com" ||
+      url.username ||
+      url.password ||
+      url.port
+    ) {
+      return null;
+    }
     // Paths look like /playlist/ID, /intl-pt/playlist/ID or /embed/playlist/ID.
     const parts = url.pathname
       .split("/")
       .filter((p) => p && !p.startsWith("intl-") && p !== "embed");
+    if (parts.length !== 2) return null;
     [kind, id] = parts;
   }
   if (!kind || !id || !KINDS.includes(kind as Kind) || !/^[A-Za-z0-9]{22}$/.test(id)) {
