@@ -11,7 +11,14 @@ import {
   updateTask,
 } from "../api";
 import type { TaskEditInput } from "../components/TaskList";
-import type { ProductivityStats, RepeatRule, Task, TaskPriority, TaskStatus } from "../types";
+import type {
+  ProductivityStats,
+  RepeatRule,
+  Task,
+  TaskArea,
+  TaskPriority,
+  TaskStatus,
+} from "../types";
 import { completedRoots } from "../views";
 
 export interface NewTaskInput {
@@ -20,6 +27,7 @@ export interface NewTaskInput {
   priority: TaskPriority;
   dueDate: string | null;
   repeat: RepeatRule;
+  area: TaskArea | null;
 }
 
 export interface UndoState {

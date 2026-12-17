@@ -467,6 +467,7 @@ export function Workspace({
             priority: "medium",
             dueDate: view === "today" ? today : null,
             repeat: "none",
+            area: null,
           })
         }
         onPickTask={pickTask}

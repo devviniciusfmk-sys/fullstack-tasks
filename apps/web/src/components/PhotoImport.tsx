@@ -5,7 +5,7 @@ import { readPhoto, type TaskDraft } from "../api";
 import { formatDueDate } from "../dueDates";
 import type { NewTaskInput } from "../hooks/useTasks";
 import { photoToDataUrl } from "../photo";
-import { PRIORITY_LABELS } from "../types";
+import { AREA_LABELS, AREAS, PRIORITY_LABELS, type TaskArea } from "../types";
 
 interface PhotoImportProps {
   onCreate: (input: NewTaskInput) => Promise<boolean>;
@@ -14,6 +14,8 @@ interface PhotoImportProps {
 
 interface Row extends TaskDraft {
   keep: boolean;
+  /** What the model suggested, marked in the area menu. */
+  suggestedArea: TaskArea | null;
 }
 
 type Stage = "pick" | "reading" | "review";
@@ -54,7 +56,7 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
       const drafts = await readPhoto(image);
       // Nothing starts ticked: the photo's text steered the model, so each
       // draft is added only after the user has read it and chosen it.
-      setRows(drafts.map((d) => ({ ...d, keep: false })));
+      setRows(drafts.map((d) => ({ ...d, keep: false, suggestedArea: d.area })));
       setStage("review");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not read the photo.");
@@ -78,6 +80,7 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
         priority: row.priority,
         dueDate: row.dueDate,
         repeat: "none",
+        area: row.area,
       });
       if (!ok) failed++;
     }
@@ -174,6 +177,22 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                           onChange={(e) => update(i, { title: e.target.value })}
                           aria-label={`Title of suggestion ${i + 1}`}
                         />
+                        <select
+                          className="input photo-draft-area"
+                          value={row.area ?? ""}
+                          onChange={(e) =>
+                            update(i, { area: (e.target.value || null) as TaskArea | null })
+                          }
+                          aria-label={`Area of suggestion ${i + 1}`}
+                        >
+                          <option value="">No area</option>
+                          {AREAS.map((a) => (
+                            <option key={a} value={a}>
+                              {AREA_LABELS[a]}
+                              {a === row.suggestedArea ? " (suggested)" : ""}
+                            </option>
+                          ))}
+                        </select>
                         <small>
                           {row.dueDate ? formatDueDate(row.dueDate) : "No date"} ·{" "}
                           {PRIORITY_LABELS[row.priority]} priority

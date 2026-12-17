@@ -4,6 +4,7 @@ import type {
   PublicUser,
   RepeatRule,
   Task,
+  TaskArea,
   TaskPriority,
   TaskStatus,
 } from "./types";
@@ -160,6 +161,7 @@ export async function createTask(input: {
   dueDate?: string | null;
   parentId?: number | null;
   repeat?: RepeatRule;
+  area?: TaskArea | null;
 }): Promise<Task> {
   const res = await fetch(`${API_URL}/api/tasks`, {
     method: "POST",
@@ -178,6 +180,7 @@ export async function updateTask(
     priority?: TaskPriority;
     dueDate?: string | null;
     repeat?: RepeatRule;
+    area?: TaskArea | null;
   },
 ): Promise<Task> {
   const res = await fetch(`${API_URL}/api/tasks/${id}`, {
@@ -284,6 +287,7 @@ export interface TaskDraft {
   dueDate: string | null;
   priority: TaskPriority;
   notes: string | null;
+  area: TaskArea | null;
 }
 
 /** Sends a photo to the API, which asks a vision model for task drafts. Nothing is saved. */

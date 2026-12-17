@@ -16,6 +16,7 @@ function task(overrides: Partial<Task> & { id: number }): Task {
     updatedAt: "2026-12-10T10:00:00.000Z",
     completedAt: null,
     deletedAt: null,
+    area: null,
     ...overrides,
   };
 }

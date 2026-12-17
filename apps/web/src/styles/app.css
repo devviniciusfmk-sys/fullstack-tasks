@@ -679,6 +679,33 @@ kbd {
   display: none;
 }
 
+/* Area picker: a native select inside a chip, so keyboard and screen
+   readers get the real control. */
+.chip-area {
+  padding: 0 4px 0 8px;
+}
+
+.chip-area select {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--muted);
+  outline: 0;
+  cursor: pointer;
+}
+
+.chip-area:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A suggestion is dashed: it is not chosen until it is tapped. */
+.chip-suggest {
+  border-style: dashed;
+  color: var(--accent-text);
+}
+
 .due-chips {
   display: flex;
   flex-wrap: wrap;
@@ -878,6 +905,13 @@ kbd {
 
 .meta .overdue {
   color: var(--danger);
+}
+
+.meta .area {
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .meta .today {
@@ -2178,6 +2212,11 @@ kbd {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   object-fit: contain;
+}
+
+.photo-draft-area {
+  margin-top: 6px;
+  max-width: 180px;
 }
 
 .photo-drafts {

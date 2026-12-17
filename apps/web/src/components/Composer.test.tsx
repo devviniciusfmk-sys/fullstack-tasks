@@ -11,6 +11,9 @@ describe("Composer", () => {
     fireEvent.click(screen.getByRole("button", { name: "High" }));
     fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
     fireEvent.click(screen.getByRole("button", { name: "Repeat" }));
+    // "rent" suggests Money; it is saved only after the tap.
+    fireEvent.click(screen.getByRole("button", { name: "Use the suggested area: Money" }));
+    expect(screen.queryByRole("button", { name: /suggested area/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Add task" }));
     expect(onCreate).toHaveBeenCalledWith({
       title: "Pay the rent",
@@ -18,9 +21,21 @@ describe("Composer", () => {
       priority: "high",
       dueDate: dateAfter(1, todayString()),
       repeat: "daily",
+      area: "money",
     });
     // The form resets after saving.
     expect(await screen.findByLabelText("Task title")).toHaveValue("");
+  });
+
+  it("never saves a suggested area that was not tapped", async () => {
+    const onCreate = vi.fn().mockResolvedValue(true);
+    render(<Composer onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText("Task title"), { target: { value: "Dentist at 3pm" } });
+    expect(
+      screen.getByRole("button", { name: "Use the suggested area: Health" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ area: null }));
   });
 
   it("keeps the draft when the server refuses the task", async () => {
