@@ -1,6 +1,7 @@
 import express, { type Request, type Response, Router } from "express";
 import type { AuthedRequest } from "../auth.js";
 import { type DailyLimit, isImageDataUrl, type PhotoReader, PhotoReaderError } from "../photo.js";
+import { isDueDate } from "../types.js";
 
 /**
  * POST /api/tasks/from-photo: returns task drafts read from a photo. It
@@ -18,11 +19,14 @@ export function photoRouter(reader: PhotoReader | null, limit: DailyLimit): Rout
     }
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (!isImageDataUrl(body.image)) {
-      res.status(400).json({ error: "image must be a JPEG, PNG or WebP data URL under 3 MB." });
+      res
+        .status(400)
+        .json({ error: "image must be a real JPEG, PNG or WebP image, as a data URL under 3 MB." });
       return;
     }
+    // A real calendar date only: "2026-02-30" would confuse the model.
     const today =
-      typeof body.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
+      typeof body.today === "string" && isDueDate(body.today)
         ? body.today
         : new Date().toISOString().slice(0, 10);
     if (!limit.take((req as AuthedRequest).userId)) {
