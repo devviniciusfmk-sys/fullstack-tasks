@@ -583,6 +583,7 @@ kbd {
    the page. Once open it stays open: folding on blur would move the list
    under the pointer between mousedown and click. */
 .composer:not(.open) .composer-opts,
+.composer:not(.open) .composer-voice-note,
 .composer:not(.open) .composer-desc {
   display: none;
 }
@@ -1839,6 +1840,7 @@ kbd {
   }
 
   .composer:not(:focus-within) .composer-opts,
+  .composer:not(:focus-within) .composer-voice-note,
   .composer:not(:focus-within) .composer-desc {
     display: none;
   }
@@ -1979,6 +1981,13 @@ kbd {
     animation: none;
     opacity: 0.6;
   }
+}
+
+.composer-voice-note {
+  margin: 0;
+  padding: 0 12px 8px 40px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
 .composer-voice-error {

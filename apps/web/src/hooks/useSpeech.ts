@@ -67,79 +67,155 @@ export function useSpeech(
   const [error, setError] = useState("");
   const recognition = useRef<Recognition | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  // Every recording gets a number. Cancelling bumps it, so a microphone
+  // permission or a clip that arrives late for an old number is dropped.
+  const session = useRef(0);
   const finalRef = useRef(onFinal);
   finalRef.current = onFinal;
   const transcribeRef = useRef(transcribe);
   transcribeRef.current = transcribe;
   const native = getRecognition() !== null;
-  const supported = native || (transcribe !== undefined && canRecord());
+  const recordMode = !native && transcribe !== undefined && canRecord();
+  const supported = native || recordMode;
+
+  const releaseMic = useCallback(() => {
+    for (const track of stream.current?.getTracks() ?? []) track.stop();
+    stream.current = null;
+  }, []);
+
+  /** Stops any recording or pending permission without sending anything. */
+  const cancelRecording = useCallback(() => {
+    session.current += 1;
+    const rec = recorder.current;
+    recorder.current = null;
+    if (rec && rec.state !== "inactive") rec.stop();
+    releaseMic();
+  }, [releaseMic]);
 
   useEffect(
     () => () => {
       recognition.current?.abort();
-      const rec = recorder.current;
-      recorder.current = null;
-      if (rec && rec.state !== "inactive") rec.stop();
+      cancelRecording();
     },
-    [],
+    [cancelRecording],
   );
+
+  // Leaving the tab or app while the mic is on cancels the recording:
+  // nothing is recorded or sent from a screen the user is not looking at.
+  useEffect(() => {
+    if (!recordMode) return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden" && (recorder.current || stream.current)) {
+        cancelRecording();
+        setListening(false);
+        setInterim("");
+      }
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [recordMode, cancelRecording]);
 
   const stop = useCallback(() => {
     recognition.current?.stop();
-    if (recorder.current?.state === "recording") recorder.current.stop();
-  }, []);
+    if (recorder.current?.state === "recording") {
+      recorder.current.stop();
+    } else if (!recorder.current) {
+      // Still waiting for the permission: cancel, nothing was recorded.
+      cancelRecording();
+      setListening(false);
+      setInterim("");
+    }
+  }, [cancelRecording]);
 
   const record = useCallback(async () => {
     const send = transcribeRef.current;
-    if (!send || recorder.current) return;
+    if (!send || recorder.current || stream.current) return;
+    const id = ++session.current;
     setError("");
-    let stream: MediaStream;
+    setListening(true);
+    setInterim("Waiting for the microphone…");
+    const fail = (message: string) => {
+      if (id === session.current) {
+        cancelRecording();
+        setListening(false);
+        setInterim("");
+        setError(message);
+      }
+    };
+
+    let media: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      media = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setError(ERRORS["not-allowed"]);
+      fail(ERRORS["not-allowed"]);
       return;
     }
-    const rec = new MediaRecorder(stream);
+    if (id !== session.current) {
+      // Cancelled (closed, hidden, stopped) while the permission was open.
+      for (const track of media.getTracks()) track.stop();
+      return;
+    }
+    stream.current = media;
+
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(media);
+    } catch {
+      fail("Voice input could not start. Try again.");
+      return;
+    }
     const chunks: Blob[] = [];
+    let failed = false;
     rec.ondataavailable = (event) => {
       if (event.data.size > 0) chunks.push(event.data);
+    };
+    rec.onerror = () => {
+      // A recorder error may still fire dataavailable and stop: the clip
+      // is broken, so it is dropped and the draft stays as it was.
+      failed = true;
     };
     const timer = window.setTimeout(() => {
       if (rec.state === "recording") rec.stop();
     }, MAX_CLIP_MS);
     rec.onstop = async () => {
       window.clearTimeout(timer);
-      for (const track of stream.getTracks()) track.stop();
-      // Unmounted while recording: drop the clip.
-      if (recorder.current !== rec) return;
+      if (id !== session.current) return; // cancelled: drop the clip
       recorder.current = null;
+      releaseMic();
       const clip = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-      if (clip.size === 0) {
+      if (failed || clip.size === 0) {
         setListening(false);
         setInterim("");
-        setError(ERRORS["no-speech"]);
+        setError(failed ? "Voice input stopped. Try again." : ERRORS["no-speech"]);
         return;
       }
       setInterim("Reading what you said…");
       try {
         const text = (await send(clip)).trim();
+        if (id !== session.current) return;
         if (text) finalRef.current(text);
         else setError(ERRORS["no-speech"]);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Voice input stopped. Try again.");
+        if (id === session.current) {
+          setError(err instanceof Error ? err.message : "Voice input stopped. Try again.");
+        }
       } finally {
-        setListening(false);
-        setInterim("");
+        if (id === session.current) {
+          setListening(false);
+          setInterim("");
+        }
       }
     };
     recorder.current = rec;
-    setInterim(
-      "Listening… tap the mic again to stop. The clip goes to Groq, a speech service, to turn it into text.",
-    );
-    setListening(true);
-    rec.start();
-  }, []);
+    try {
+      rec.start();
+    } catch {
+      fail("Voice input could not start. Try again.");
+      return;
+    }
+    setInterim("Listening… tap the mic again to stop.");
+  }, [cancelRecording, releaseMic]);
 
   const start = useCallback(() => {
     const Ctor = getRecognition();
@@ -194,5 +270,5 @@ export function useSpeech(
     }
   }, [record]);
 
-  return { supported, listening, interim, error, start, stop };
+  return { supported, recordMode, listening, interim, error, start, stop };
 }

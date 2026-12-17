@@ -134,6 +134,7 @@ export function Composer({
             className={`icon-btn mic${speech.listening ? " is-listening" : ""}`}
             aria-pressed={speech.listening}
             aria-label={speech.listening ? "Stop listening" : "Add a task by voice"}
+            aria-describedby={speech.recordMode ? "voice-note" : undefined}
             title="Add by voice"
             onClick={speech.listening ? speech.stop : speech.start}
           >
@@ -153,6 +154,14 @@ export function Composer({
         ) : null}
         <kbd title="Shortcut: N">N</kbd>
       </div>
+      {speech.recordMode ? (
+        // Said before the first tap, not after: in this browser the voice
+        // leaves the device.
+        <p id="voice-note" className="composer-voice-note">
+          Voice here records up to 15 seconds and sends it to Groq, a speech service, to turn it
+          into text. Nothing is kept.
+        </p>
+      ) : null}
       {speech.error ? (
         <p role="status" className="composer-voice-error">
           {speech.error}
