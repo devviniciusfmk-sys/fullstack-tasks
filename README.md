@@ -9,6 +9,10 @@ A small task manager that tells you what to do next, and why. React, Node and Po
 
 ![NextUp, Today view in light mode](docs/screenshots/today-light.png)
 
+A 20 second tour, made with Remotion from real screenshots ([source](video/)):
+
+![NextUp tour](docs/nextup-video.gif)
+
 ## The problem
 
 I kept opening my task list and not knowing where to start. A long list shows everything I could do, but not what I should do now. I also wanted a project in the stack that junior fullstack jobs ask for (React, Node, Postgres, tests, CI), built the way a real team would build it.
@@ -17,6 +21,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 
 ## What it does
 
+- **Landing page:** before you sign in, a short page shows the app working (a small animated copy of the real screen), the rule behind Up next and the main features. It respects "reduce motion".
 - **Up next:** one suggested task and the reason, with Start, Focus and Done buttons.
 - **Views in the sidebar:** All tasks, Today, Next 7 days, Overdue, Completed and Trash, each with a live count.
 - **Grouped list:** Overdue, Today, Next 7 days, Later and No date, so the urgent things are always on top.
@@ -28,6 +33,10 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Safe delete:** delete asks first, then you get 5 seconds to undo, and the Trash keeps it until you empty it.
 - **Accounts:** email and password (bcrypt + JWT). Each account only ever sees its own tasks.
 - **Dark mode, keyboard shortcuts, and a phone layout** with a slide-in menu.
+- **Installable (PWA):** add it to the home screen on Android or iPhone, or install it from Chrome on a computer. The app shell opens from cache; tasks always come from the API.
+- **Small icon animations:** an icon grows a little when its button is hovered or focused. It switches off with "reduce motion".
+
+![Landing page](docs/screenshots/landing.png)
 
 | Dark mode | Command menu | Phone |
 |---|---|---|
@@ -35,7 +44,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 
 ## Stack
 
-- **Web:** React 19, Vite 8, TypeScript, plain CSS with design tokens (no UI library), Geist font, lucide icons.
+- **Web:** React 19, Vite 8, TypeScript, plain CSS with design tokens (no UI library), Geist font, lucide icons, Motion for the landing page animations, vite-plugin-pwa.
 - **API:** Node 22, Express 5, plain SQL with `pg` (no ORM), JWT auth, bcrypt.
 - **Database:** PostgreSQL 16. Without `DATABASE_URL` the API uses an in-memory store, so you can try it with no database.
 - **Quality:** Vitest + Testing Library, Supertest, Playwright end-to-end with an axe accessibility check, Biome for lint and format.
@@ -122,7 +131,7 @@ npm run e2e                                     # Playwright, starts API + web f
 
 - **API (48 tests):** auth, per-user isolation, validation, trash and restore, repeating tasks, the 14-day stats. Three of them run against a real Postgres when `TEST_DATABASE_URL` is set (CI does this).
 - **Web (67 tests):** the next-task rule, view grouping and counts, the quick-add composer, the command menu, the task list, the chart, the focus timer logic and what happens when the API fails.
-- **End-to-end (4 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, and an axe check for serious accessibility problems on the login page and the app.
+- **End-to-end (5 flows × desktop and phone):** sign up, add and finish a task, the command menu, the demo account, landing page to sign-in, and an axe check for serious accessibility problems on the landing page, the login page and the app.
 
 ## How I built it
 
@@ -146,12 +155,20 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 
 **What I checked myself**
 - Ran `npm install && npm run dev` on a clean clone and used the demo account: add, finish, undo a delete, ⌘K, dark mode, phone layout.
-- Every screenshot here is the real app, taken with Playwright from the running dev server.
+- Every screenshot here is the real app, taken by `npm run screenshots` (Playwright) from the running dev server, so they can be redone after any change.
+
+**Landing page and motion (December 16)**
+- I asked for a landing page that a junior would not make, animated icons and a real logo. The logo is a check mark whose long stroke turns into an arrow: done, and on to the next one.
+- The hero is not a video or a screenshot. It is a small HTML copy of the app that plays the main loop once and stops, with a Replay button, so it stays sharp and follows dark mode.
+- A design review by another model (Grok, with measurements from a Codex designer) scored the first landing 8 of 12. The 10 blocking notes are applied: the hero no longer loops, entrances are 400 ms, nothing moves with "reduce motion", animations use only transform and opacity, every tap target on a phone is 44 px, and the title says what the app does instead of a gradient slogan.
+- The animation library only loads on the landing page. Signed-in users never download it.
+- The tour video is React code too ([video/](video/), Remotion), built from the real screenshots, so it can be redone after any change.
 
 **What the agents got wrong (and the tests caught)**
 - The first color tokens failed WCAG AA contrast. The axe check in the end-to-end tests flagged it, and the muted text got darker.
 - On phones, tapping a task right after adding one missed it: the composer folded and the list jumped. The Playwright phone run caught it.
 - After the React 19 upgrade, an old lockfile kept a second copy of React and every component test failed. A clean install fixed it.
+- The first landing page wrapped each "How it picks" step in a `div` inside the `<ol>`. The axe check failed it (list items must be direct children); the steps are `<li>` again.
 
 How agents work in this repo: [AGENTS.md](AGENTS.md). Decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 

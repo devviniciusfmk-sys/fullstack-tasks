@@ -1,5 +1,5 @@
 import { AuthForm } from "./AuthForm";
-import { Brand } from "./layout/Sidebar";
+import { LogoMark } from "./Logo";
 
 interface AuthScreenProps {
   onAuth: (email: string, token: string, displayName: string | null) => void;
@@ -19,7 +19,10 @@ export function AuthScreen({ onAuth, onDemo, busy, error }: AuthScreenProps) {
   return (
     <div className="auth">
       <main className="auth-side">
-        <Brand />
+        <a className="brand" href="#home" aria-label="NextUp home">
+          <LogoMark size={24} />
+          <span className="brand-name">NextUp</span>
+        </a>
         <div className="auth-form-wrap">
           {busy ? (
             <p role="status" className="auth-status">

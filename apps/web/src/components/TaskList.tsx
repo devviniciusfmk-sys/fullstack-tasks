@@ -273,7 +273,11 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
               aria-label={`${task.status === "in_progress" ? "Pause" : "Start"} ${task.title}`}
               title={task.status === "in_progress" ? "Move back to to do" : "Mark in progress"}
             >
-              {task.status === "in_progress" ? <Pause className="i" /> : <Play className="i" />}
+              {task.status === "in_progress" ? (
+                <Pause className="i ia-pop" />
+              ) : (
+                <Play className="i ia-nudge" />
+              )}
             </button>
           ) : null}
           {!done ? (
@@ -284,7 +288,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
               aria-label={`Focus on ${task.title}`}
               title="Focus timer"
             >
-              <Timer className="i" />
+              <Timer className="i ia-spin" />
             </button>
           ) : null}
           {!isSubtask && !done ? (
@@ -295,7 +299,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
               aria-label={`Add a subtask to ${task.title}`}
               title="Add subtask"
             >
-              <ListPlus className="i" />
+              <ListPlus className="i ia-pop" />
             </button>
           ) : null}
           {!isSubtask && !done ? (
@@ -306,7 +310,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
               aria-label={`Edit ${task.title}`}
               title="Edit"
             >
-              <Pencil className="i" />
+              <Pencil className="i ia-tilt" />
             </button>
           ) : null}
           <DeleteButton label={task.title} onDelete={() => actions.onDelete(task)} />

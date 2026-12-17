@@ -41,12 +41,12 @@ export function NextTaskCard({ next, onStart, onMarkDone, onFocus }: NextTaskCar
             onClick={() => onFocus(task)}
             aria-label={`Focus on suggested task ${task.title}`}
           >
-            <Timer className="i i-sm" aria-hidden="true" />
+            <Timer className="i i-sm ia-spin" aria-hidden="true" />
             Focus
           </button>
         ) : (
           <button type="button" className="btn btn-primary" onClick={() => onStart(task.id)}>
-            <Play className="i i-sm" aria-hidden="true" />
+            <Play className="i i-sm ia-nudge" aria-hidden="true" />
             Start
           </button>
         )}
@@ -57,12 +57,12 @@ export function NextTaskCard({ next, onStart, onMarkDone, onFocus }: NextTaskCar
             onClick={() => onFocus(task)}
             aria-label={`Focus on suggested task ${task.title}`}
           >
-            <Timer className="i i-sm" aria-hidden="true" />
+            <Timer className="i i-sm ia-spin" aria-hidden="true" />
             Focus
           </button>
         ) : null}
         <button type="button" className="btn btn-secondary" onClick={() => onMarkDone(task.id)}>
-          <Check className="i i-sm" aria-hidden="true" />
+          <Check className="i i-sm ia-pop" aria-hidden="true" />
           Done
         </button>
       </div>

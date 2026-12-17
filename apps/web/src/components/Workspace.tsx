@@ -275,7 +275,7 @@ export function Workspace({
               <p className="empty-title">{EMPTY_TEXT.all}</p>
               <p>Or load a few example tasks to see how NextUp picks what comes next.</p>
               <button type="button" className="btn btn-secondary" onClick={data.loadExamples}>
-                <Sparkles className="i i-sm" aria-hidden="true" />
+                <Sparkles className="i i-sm ia-twinkle" aria-hidden="true" />
                 Load example tasks
               </button>
             </>
@@ -337,7 +337,7 @@ export function Workspace({
           onClick={() => setPaletteOpen(true)}
           aria-label="Search or run a command"
         >
-          <Search className="i" />
+          <Search className="i ia-tilt" />
         </button>
       </header>
 
@@ -359,7 +359,7 @@ export function Workspace({
             {isTaskView && tasks.length > 0 ? (
               <div className="view-tools">
                 <label className="select-ghost">
-                  <ListFilter className="i i-sm" aria-hidden="true" />
+                  <ListFilter className="i i-sm ia-drop" aria-hidden="true" />
                   <span className="sr-only">Priority</span>
                   <select
                     id="priority-filter"
@@ -373,7 +373,7 @@ export function Workspace({
                   </select>
                 </label>
                 <label className="select-ghost">
-                  <ArrowUpDown className="i i-sm" aria-hidden="true" />
+                  <ArrowUpDown className="i i-sm ia-flip" aria-hidden="true" />
                   <span className="sr-only">Sort by</span>
                   <select
                     id="sort-order"
@@ -390,7 +390,7 @@ export function Workspace({
             {view === "completed" && doneTasks.length > 0 ? (
               <div className="view-tools">
                 <button type="button" className="btn btn-ghost" onClick={clearCompleted}>
-                  <Eraser className="i i-sm" aria-hidden="true" />
+                  <Eraser className="i i-sm ia-shake" aria-hidden="true" />
                   {confirmingClear
                     ? "Click again to clear"
                     : `Clear completed (${doneTasks.length})`}
@@ -477,7 +477,7 @@ export function Workspace({
         <div className="toast" role="status">
           <span>{data.undo.label}</span>
           <button type="button" className="btn btn-ghost" onClick={data.undoDelete}>
-            <Undo2 className="i i-sm" aria-hidden="true" />
+            <Undo2 className="i i-sm ia-back" aria-hidden="true" />
             Undo
           </button>
         </div>

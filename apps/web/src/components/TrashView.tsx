@@ -23,12 +23,12 @@ export function TrashView({ tasks, onRestore, onPurge, onEmptyTrash, onBack }: T
     <div className="trash-view">
       <div className="trash-header">
         <button type="button" className="btn btn-ghost" onClick={onBack}>
-          <ArrowLeft className="i i-sm" aria-hidden="true" />
+          <ArrowLeft className="i i-sm ia-back" aria-hidden="true" />
           Back to tasks
         </button>
         {tasks.length > 0 ? (
           <button type="button" className="btn btn-secondary" onClick={onEmptyTrash}>
-            <Trash2 className="i i-sm" aria-hidden="true" />
+            <Trash2 className="i i-sm ia-shake" aria-hidden="true" />
             Empty trash
           </button>
         ) : null}
@@ -56,7 +56,7 @@ export function TrashView({ tasks, onRestore, onPurge, onEmptyTrash, onBack }: T
               </div>
               <div className="task-side">
                 <button type="button" className="btn btn-secondary" onClick={() => onRestore(task)}>
-                  <Undo2 className="i i-sm" aria-hidden="true" />
+                  <Undo2 className="i i-sm ia-back" aria-hidden="true" />
                   Restore
                 </button>
                 <DeleteButton label={`${task.title} forever`} onDelete={() => onPurge(task)} />

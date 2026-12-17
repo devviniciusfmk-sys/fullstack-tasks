@@ -1,6 +1,5 @@
 import {
   CalendarRange,
-  Check,
   CircleCheck,
   ClockAlert,
   Inbox,
@@ -14,17 +13,25 @@ import {
 import type { Theme } from "../../theme";
 import { VIEW_TITLES, type View } from "../../views";
 import { AccountMenu } from "../AccountMenu";
+import { LogoMark } from "../Logo";
 
-const MAIN_VIEWS: { id: View; icon: LucideIcon }[] = [
-  { id: "all", icon: Inbox },
-  { id: "today", icon: Sun },
-  { id: "week", icon: CalendarRange },
-  { id: "overdue", icon: ClockAlert },
+interface NavItem {
+  id: View;
+  icon: LucideIcon;
+  /** Hover gesture from motion.css. */
+  anim: string;
+}
+
+const MAIN_VIEWS: NavItem[] = [
+  { id: "all", icon: Inbox, anim: "ia-drop" },
+  { id: "today", icon: Sun, anim: "ia-spin" },
+  { id: "week", icon: CalendarRange, anim: "ia-flip" },
+  { id: "overdue", icon: ClockAlert, anim: "ia-shake" },
 ];
 
-const ARCHIVE_VIEWS: { id: View; icon: LucideIcon }[] = [
-  { id: "completed", icon: CircleCheck },
-  { id: "trash", icon: Trash2 },
+const ARCHIVE_VIEWS: NavItem[] = [
+  { id: "completed", icon: CircleCheck, anim: "ia-pop" },
+  { id: "trash", icon: Trash2, anim: "ia-shake" },
 ];
 
 interface SidebarProps {
@@ -45,9 +52,7 @@ interface SidebarProps {
 export function Brand() {
   return (
     <span className="brand">
-      <span className="brand-mark" aria-hidden="true">
-        <Check strokeWidth={2.75} />
-      </span>
+      <LogoMark size={24} />
       <span className="brand-name">NextUp</span>
     </span>
   );
@@ -56,7 +61,7 @@ export function Brand() {
 export function Sidebar(props: SidebarProps) {
   const { view, counts, onSelectView, onClose } = props;
 
-  function renderItem(item: { id: View; icon: LucideIcon }) {
+  function renderItem(item: NavItem) {
     const count = counts[item.id];
     return (
       <button
@@ -69,7 +74,7 @@ export function Sidebar(props: SidebarProps) {
           onClose?.();
         }}
       >
-        <item.icon className="i" aria-hidden="true" />
+        <item.icon className={`i ${item.anim}`} aria-hidden="true" />
         {VIEW_TITLES[item.id]}
         {count > 0 ? (
           <span className={`count num${item.id === "overdue" ? " is-late" : ""}`}>{count}</span>
@@ -96,7 +101,7 @@ export function Sidebar(props: SidebarProps) {
           props.onOpenPalette();
         }}
       >
-        <Search className="i" aria-hidden="true" />
+        <Search className="i ia-tilt" aria-hidden="true" />
         <span>Search or add…</span>
         <kbd>⌘K</kbd>
       </button>
@@ -121,7 +126,7 @@ export function Sidebar(props: SidebarProps) {
           aria-label={`Switch to ${props.theme === "light" ? "dark" : "light"} mode`}
           title="Toggle theme (D)"
         >
-          {props.theme === "light" ? <Moon className="i" /> : <Sun className="i" />}
+          {props.theme === "light" ? <Moon className="i ia-tilt" /> : <Sun className="i ia-spin" />}
         </button>
       </div>
     </aside>
