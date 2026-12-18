@@ -8,3 +8,6 @@ coverage/
 # Playwright
 test-results/
 playwright-report/
+
+# Vercel CLI output and project link
+.vercel

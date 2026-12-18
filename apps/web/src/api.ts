@@ -9,8 +9,11 @@ import type {
   TaskStatus,
 } from "./types";
 
+// In production the API runs on the same domain, under /api (see apps/web/api).
+// In development it is the separate Express server on port 3001.
 export const API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3001";
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.PROD ? "" : "http://localhost:3001");
 
 const TOKEN_KEY = "fullstack-tasks-token";
 const EMAIL_KEY = "fullstack-tasks-email";
