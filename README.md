@@ -5,7 +5,7 @@ A small task manager that tells you what to do next, and why. React, Node and Po
 [![CI](https://github.com/devviniciusfmk-sys/fullstack-tasks/actions/workflows/ci.yml/badge.svg)](https://github.com/devviniciusfmk-sys/fullstack-tasks/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Live demo:** https://fullstack-tasks-lilac.vercel.app (click "Try the demo", no account needed)
+**Live demo:** https://nextup.ambern.dev (click "Try the demo", no account needed)
 
 ![NextUp, Today view in light mode](docs/screenshots/today-light.png)
 

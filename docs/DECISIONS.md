@@ -129,3 +129,10 @@ Format: context → decision → cost.
 - **Decision:** A new optional `dueTime` ("HH:MM", 24 hour clock), stored as text next to `due_date`. It needs a date: the API refuses a time alone, and clearing the date clears the time. Inside a day, tasks with a time come first, earliest first, then the untimed ones in the order the user picked. The time shows in the reader's own clock style. The Up next rule does not change. Voice reads clear clock talk only ("3pm", "15:30", "às 14h"); lengths ("study for 1h30"), references ("John 3:16") and broken times ("13:30 pm") stay in the title. The Codex review found a race where an edit could write a cleared date back, so a task update now locks its row for the read and the write.
 - **Cost:** No time zones: 2:30 PM is the user's own clock, so a trip to another zone does not move it. No reminders or notifications yet, and no duration or end time, so it is not a calendar. Text instead of the `TIME` type means the database cannot do time math on it; the API checks the format instead.
 - **Decided by:** Vinicius (card "Sim, hora opcional"), built by Claude Code
+
+## D19 · The app lives at nextup.ambern.dev (2026-12-18)
+
+- **Context:** The demo link was the Vercel default, fullstack-tasks-lilac.vercel.app. Vinicius owns ambern.dev and wants his projects under it. The root, ambern.dev, is kept for his personal site.
+- **Decision:** A subdomain, nextup.ambern.dev, added to the same Vercel project with one CNAME record at the DNS host. Vercel serves it with its own HTTPS certificate. The old address keeps working, so links already shared do not break.
+- **Cost:** The app now depends on that DNS record too; if the domain lapses, the custom link dies (the Vercel one stays). Only the CNAME was added: the mail records of ambern.dev were not touched.
+- **Decided by:** Vinicius, set up by Claude Code
