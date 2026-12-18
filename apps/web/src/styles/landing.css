@@ -1021,8 +1021,9 @@
     gap: 28px;
   }
 
+  /* On a phone the demo covers it, and a thin strip reads as a glitch. */
   .l-hero-photo {
-    inset: 16px -8px -8px 16px;
+    display: none;
   }
 
   .l-day-shot {
