@@ -893,6 +893,10 @@
   gap: 48px;
 }
 
+.l-day li:nth-child(even) .l-day-item {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+}
+
 .l-day li:nth-child(even) .l-day-media {
   order: 2;
 }
@@ -1001,6 +1005,7 @@
 /* The new sections are defined after the breakpoints above, so they collapse here. */
 @media (max-width: 960px) {
   .l-day-item,
+  .l-day li:nth-child(even) .l-day-item,
   .l-built {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
