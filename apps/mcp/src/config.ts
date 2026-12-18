@@ -7,7 +7,7 @@ export interface Config {
   requestTimeoutMs: number;
 }
 
-export const DEFAULT_API_URL = "https://fullstack-tasks-api.onrender.com";
+export const DEFAULT_API_URL = "https://nextup.ambern.dev";
 
 export class ConfigError extends Error {}
 
@@ -33,7 +33,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       "NEXTUP_API_URL must use https:// (plain http:// only works for localhost).",
     );
   }
-  // The free Render API sleeps when idle and can take ~50 s to wake up.
+  // Generous, so a slow first call (a cold function, a paused database) still answers.
   const requestTimeoutMs = Number(env.NEXTUP_TIMEOUT_MS) || 60_000;
   return { apiUrl, token, requestTimeoutMs };
 }

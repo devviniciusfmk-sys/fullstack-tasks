@@ -4,6 +4,10 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Changed
+- The API runs on Vercel next to the app, under `/api` on the same domain, instead of on Render's free plan. The MCP server now defaults to `https://nextup.ambern.dev`.
+- One shared Postgres pool for all stores, and migrations that take a lock so several instances can start at once.
+
 ### Added
 - Due time: an optional time on a task's date. Each day lists timed tasks first, by the clock, in the list and the week grid. Voice ("at 3pm", "às 14h"), the photo reader and the MCP `add_task` tool can set it.
 - Areas: one optional area per task, suggested from the title or the photo and saved only when tapped.
