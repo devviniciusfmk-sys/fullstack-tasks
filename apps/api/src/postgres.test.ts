@@ -243,3 +243,29 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(list.body).toHaveLength(MAX_TOKENS_PER_USER);
   });
 });
+
+describe.skipIf(!url)("migrations on Postgres", () => {
+  it("lets several instances start at once on an empty database", async () => {
+    // A fresh schema stands in for a new database; four pools act like four
+    // serverless instances that all run the migrations on their first request.
+    const schema = `mig_${randomUUID().replaceAll("-", "")}`;
+    const admin = new Pool({ connectionString: url });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const instances = Array.from(
+      { length: 4 },
+      () => new Pool({ connectionString: url, options: `-c search_path=${schema}` }),
+    );
+    try {
+      await Promise.all(instances.map((p) => applyMigrations(p)));
+      const tables = await admin.query(
+        "SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = $1",
+        [schema],
+      );
+      expect(tables.rows[0].n).toBeGreaterThanOrEqual(3);
+    } finally {
+      await Promise.all(instances.map((p) => p.end()));
+      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+      await admin.end();
+    }
+  });
+});
