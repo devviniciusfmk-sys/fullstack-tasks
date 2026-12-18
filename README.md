@@ -60,7 +60,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Database:** PostgreSQL 16. Without `DATABASE_URL` the API uses an in-memory store, so you can try it with no database.
 - **Quality:** Vitest + Testing Library, Supertest, Playwright end-to-end with an axe accessibility check, Biome for lint and format.
 - **CI:** GitHub Actions: lint, typecheck, unit tests, build, API tests on a real Postgres, end-to-end tests, docs check.
-- **Hosting:** web on Vercel, API on Render, Postgres on Neon (all free plans).
+- **Hosting:** web and API on Vercel (the API is one function under `/api`), Postgres on Neon (free plans).
 
 ## Architecture
 

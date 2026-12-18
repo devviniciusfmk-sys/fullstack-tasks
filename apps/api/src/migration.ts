@@ -157,9 +157,29 @@ export const MIGRATIONS: { name: string; sql: string }[] = [
   { name: "012_add_due_time", sql: MIGRATION_012 },
 ];
 
-/** Runs every migration in order. Safe to run twice: each one is idempotent. */
+/** Any fixed number works: it only has to be the same for every instance. */
+const MIGRATION_LOCK = 4_217_001;
+
+/**
+ * Runs every migration in order, in one transaction. Safe to run twice: each
+ * one is idempotent. On Vercel several instances can start at the same time,
+ * so a transaction lock makes them take turns instead of racing on the same
+ * CREATE TABLE. (A transaction lock, not a session lock, so it also works
+ * through a connection pooler.)
+ */
 export async function applyMigrations(pool: Pool): Promise<void> {
-  for (const migration of MIGRATIONS) {
-    await pool.query(migration.sql);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock($1)", [MIGRATION_LOCK]);
+    for (const migration of MIGRATIONS) {
+      await client.query(migration.sql);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
   }
 }
