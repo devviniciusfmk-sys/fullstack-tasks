@@ -82,7 +82,7 @@ jobs:
       - run: bash scripts/check_docs.sh
 
   # Deploys the web app to Vercel only after every check above is green.
-  # main → production (fullstack-tasks-lilac.vercel.app), pull requests → preview.
+  # main → production (nextup.ambern.dev, also fullstack-tasks-lilac.vercel.app), pull requests → preview.
   # Skipped when the VERCEL_TOKEN secret is missing (forks, first setup).
   deploy:
     name: Deploy to Vercel
