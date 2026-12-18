@@ -1,18 +1,12 @@
-import {
-  ArrowRight,
-  CalendarRange,
-  Command,
-  Menu,
-  Repeat,
-  Sparkles,
-  Timer,
-  Undo2,
-  X,
-} from "lucide-react";
+import { ArrowRight, Menu, Sparkles, X } from "lucide-react";
 import { domAnimation, LazyMotion, MotionConfig, m, useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { LogoMark } from "../Logo";
+import { BuiltBy } from "./BuiltBy";
+import { DayStory } from "./DayStory";
+import { Features } from "./Features";
 import { HeroDemo } from "./HeroDemo";
+import { ease, fadeUp, Reveal } from "./Reveal";
 
 /** GitHub's mark, drawn with the same 1.75 stroke as the other icons
  *  (Lucide 1.x dropped brand icons). */
@@ -53,33 +47,6 @@ const RULES = [
   },
 ];
 
-const ease = [0.22, 1, 0.36, 1] as const;
-
-/** Fades a block in once, the first time it scrolls into view. */
-function Reveal({
-  children,
-  delay = 0,
-  className,
-}: {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  // With reduced motion the block is simply there on the first frame.
-  const reduce = useReducedMotion();
-  return (
-    <m.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.4, delay, ease }}
-    >
-      {children}
-    </m.div>
-  );
-}
-
 /** The page people see before they sign in: what NextUp does, shown working. */
 export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
   const reduce = useReducedMotion();
@@ -92,6 +59,7 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
   }, []);
   const pageLinks = (
     <>
+      <a href="#day">A day</a>
       <a href="#how">How it picks</a>
       <a href="#features">Features</a>
       <a href={REPO}>
@@ -188,9 +156,19 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.08, ease }}
               >
+                <img
+                  className="l-hero-photo"
+                  src="/landing/scenes/hero-desk.webp"
+                  alt=""
+                  width={1600}
+                  height={900}
+                  fetchPriority="high"
+                />
                 <HeroDemo />
               </m.div>
             </section>
+
+            <DayStory />
 
             <section className="l-section" id="how" aria-labelledby="how-title">
               <Reveal>
@@ -219,70 +197,9 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
               </ol>
             </section>
 
-            <section className="l-section" id="features" aria-labelledby="features-title">
-              <Reveal>
-                <p className="l-kicker">Features</p>
-                <h2 id="features-title">Small on purpose. Fast where it counts.</h2>
-              </Reveal>
-              <div className="l-bento">
-                <Reveal className="l-card l-card-wide">
-                  <CalendarRange className="l-card-icon ia-flip" aria-hidden="true" />
-                  <h3>Grouped by when it matters</h3>
-                  <p>
-                    Overdue, Today, Next 7 days, Later. The list reads top to bottom like a plan.
-                  </p>
-                  <div className="l-groups" aria-hidden="true">
-                    {["Overdue", "Today", "Next 7 days", "Later"].map((g, i) => (
-                      <m.span
-                        key={g}
-                        style={{ width: `${[38, 82, 64, 46][i]}%` }}
-                        initial={reduce ? false : { scaleX: 0 }}
-                        whileInView={{ scaleX: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.4, delay: 0.1 + i * 0.06, ease }}
-                        className={i === 0 ? "is-late" : i === 1 ? "is-today" : ""}
-                      >
-                        {g}
-                      </m.span>
-                    ))}
-                  </div>
-                </Reveal>
-                <Reveal className="l-card" delay={0.08}>
-                  <Command className="l-card-icon ia-pop" aria-hidden="true" />
-                  <h3>Command menu</h3>
-                  <p>Press ⌘K to search, jump to a view or add a task without the mouse.</p>
-                  <div className="l-kbd" aria-hidden="true">
-                    <kbd>⌘</kbd>
-                    <kbd>K</kbd>
-                  </div>
-                </Reveal>
-                <Reveal className="l-card" delay={0.08}>
-                  <Timer className="l-card-icon ia-spin" aria-hidden="true" />
-                  <h3>Focus timer</h3>
-                  <p>
-                    Start a 25 minute session on the suggested task. It counts how many you did.
-                  </p>
-                  <svg className="l-ring" viewBox="0 0 64 64" aria-hidden="true">
-                    <circle cx="32" cy="32" r="26" />
-                    {/* A still ring at 72%: it shows a timer, it does not need to move. */}
-                    <circle cx="32" cy="32" r="26" pathLength={1} strokeDasharray="0.72 1" />
-                  </svg>
-                </Reveal>
-                <Reveal className="l-card" delay={0.16}>
-                  <Repeat className="l-card-icon ia-spin" aria-hidden="true" />
-                  <h3>Repeats and subtasks</h3>
-                  <p>
-                    Daily, weekly or monthly tasks come back on their own. Big tasks split into
-                    steps.
-                  </p>
-                </Reveal>
-                <Reveal className="l-card" delay={0.16}>
-                  <Undo2 className="l-card-icon ia-back" aria-hidden="true" />
-                  <h3>Undo everything</h3>
-                  <p>Deleted by mistake? Undo it, or restore it from the trash later.</p>
-                </Reveal>
-              </div>
-            </section>
+            <Features />
+
+            <BuiltBy />
 
             <section className="l-final">
               <Reveal>
@@ -319,8 +236,3 @@ export function Landing({ onDemo, onSignIn, busy, error }: LandingProps) {
     </LazyMotion>
   );
 }
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease } },
-};

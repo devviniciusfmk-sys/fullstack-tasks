@@ -139,7 +139,27 @@
 }
 
 .l-hero-art {
+  position: relative;
   perspective: 1200px;
+}
+
+/* A mood photo behind the demo window. The demo is code, the photo is only a backdrop. */
+.l-hero-photo {
+  position: absolute;
+  inset: 40px -40px -40px 64px;
+  width: calc(100% - 24px);
+  height: calc(100% + 0px);
+  object-fit: cover;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface-2, var(--surface)));
+  filter: saturate(0.9);
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.l-hero-art > :not(.l-hero-photo) {
+  position: relative;
+  z-index: 1;
 }
 
 .l-stack {
@@ -608,8 +628,29 @@
   }
 }
 
-.l-bento > div:first-child {
+.l-bento {
+  grid-auto-flow: row dense;
+}
+
+.l-card-wide {
   grid-column: span 2;
+}
+
+.l-card-tall {
+  grid-row: span 2;
+}
+
+.l-card-shot {
+  display: flex;
+  flex-direction: column;
+}
+
+.l-card-shot .l-shot {
+  margin-top: auto;
+}
+
+.l-card-shot p {
+  margin-bottom: 20px;
 }
 
 .l-card-icon {
@@ -746,8 +787,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .l-bento > div:first-child {
+  .l-card-wide,
+  .l-card-tall {
     grid-column: auto;
+    grid-row: auto;
   }
 }
 
@@ -811,5 +854,187 @@
   .demo-caret {
     transition: none;
     animation: none;
+  }
+}
+
+/* Real captures of the app, framed like a window */
+
+.l-shot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.l-shot-phone {
+  width: min(220px, 100%);
+  margin: 0 auto;
+  border-radius: 24px;
+}
+
+/* A day with NextUp */
+
+.l-day {
+  display: grid;
+  gap: 56px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One scene per row: the picture on one side, the words on the other, alternating. */
+.l-day-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px;
+}
+
+.l-day li:nth-child(even) .l-day-media {
+  order: 2;
+}
+
+.l-day-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--accent-soft), var(--surface));
+}
+
+.l-scene-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.l-day-shot {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: calc(100% - 48px);
+}
+
+.l-day-shot-up-next {
+  width: min(55%, 320px);
+}
+
+.l-day-time {
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.l-day-item h3 {
+  margin: 8px 0 10px;
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.l-day-item p:last-child {
+  max-width: 400px;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Built by */
+
+.l-built {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 48px;
+  padding: 40px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.l-built-photo {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.l-built-initials {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 28px;
+  font-weight: 650;
+}
+
+.l-built-proof ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l-built-proof li {
+  display: flex;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.l-built-proof .i {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent-text);
+}
+
+/* The new sections are defined after the breakpoints above, so they collapse here. */
+@media (max-width: 960px) {
+  .l-day-item,
+  .l-built {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .l-day li:nth-child(even) .l-day-media {
+    order: 0;
+  }
+
+  .l-hero-photo {
+    inset: 24px -16px -16px 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .l-built {
+    padding: 24px;
+    gap: 28px;
+  }
+
+  .l-hero-photo {
+    inset: 16px -8px -8px 16px;
+  }
+
+  .l-day-shot {
+    left: 12px;
+    bottom: 12px;
+    width: calc(100% - 24px);
+  }
+
+  /* Wide shots would shrink past reading size: show their left part bigger instead. */
+  .l-day-shot-composer,
+  .l-day-shot-week-grid {
+    width: 170%;
+    max-width: none;
   }
 }
