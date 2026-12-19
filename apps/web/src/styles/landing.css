@@ -178,7 +178,7 @@
   min-height: 44px;
 }
 
-/* Mobile page menu, shown under 640px instead of the links. */
+/* Mobile page menu, shown under 768px instead of the links. */
 .l-menu-btn {
   display: none;
 }
@@ -794,8 +794,10 @@
   }
 }
 
-@media (max-width: 640px) {
+/* The full link row needs about 800px; below that the page menu takes over. */
+@media (max-width: 768px) {
   .l-nav {
+    gap: 8px;
     padding: 12px 16px;
   }
 
@@ -808,11 +810,9 @@
     width: 44px;
     height: 44px;
   }
+}
 
-  .l-nav {
-    gap: 8px;
-  }
-
+@media (max-width: 640px) {
   .l-nav .brand,
   .l-foot a {
     display: inline-flex;

@@ -13,7 +13,7 @@ const SCENES: StoryScene[] = [
   {
     time: "Morning",
     title: "Say it on the way",
-    text: "Tap the mic and talk. “Pay the electricity bill tomorrow at 8am” becomes a task with a date and a time.",
+    text: "Tap the mic and talk. “Pay the electricity bill tomorrow at 8:15 AM” becomes a task with a date and a time.",
     scene: "scene-morning",
     shot: {
       name: "composer",
@@ -42,7 +42,7 @@ const SCENES: StoryScene[] = [
     scene: "scene-evening",
     shot: {
       name: "week-grid",
-      alt: "The week grid: seven day columns with a dentist appointment at 9:30 AM on Friday",
+      alt: "Week view with a dentist appointment on Sunday at 9:30 AM",
       width: 792,
       height: 203,
       phone: { name: "week-grid-phone", width: 328, height: 279 },
