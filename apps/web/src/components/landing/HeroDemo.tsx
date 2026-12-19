@@ -83,7 +83,7 @@ export function HeroDemo() {
           <span />
           <span />
           <span />
-          <p>NextUp · Today</p>
+          <p>Animated example · NextUp</p>
         </div>
         <div className="demo-body">
           <div className="demo-side">
