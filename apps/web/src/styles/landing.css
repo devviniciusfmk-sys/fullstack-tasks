@@ -1031,16 +1031,30 @@
     display: none;
   }
 
-  .l-day-shot {
-    left: 12px;
-    bottom: 12px;
-    width: calc(100% - 24px);
+  /* On a phone the screen sits under the photo, whole, at the width of the frame.
+     Composer and week use their 360 px captures (see DayStory). */
+  .l-day-media {
+    display: grid;
+    aspect-ratio: auto;
+    overflow: visible;
+    background: none;
   }
 
-  /* Wide shots would shrink past reading size: show their left part bigger instead. */
-  .l-day-shot-composer,
-  .l-day-shot-week-grid {
-    width: 170%;
-    max-width: none;
+  .l-scene-img {
+    aspect-ratio: 16 / 10;
+    border-radius: 20px;
+  }
+
+  .l-day-shot,
+  .l-day-shot-up-next {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: calc(100% - 24px);
+    margin: -48px auto 0;
+  }
+
+  .l-day-shot-up-next {
+    width: min(85%, 320px);
   }
 }

@@ -1,12 +1,12 @@
 import { Reveal } from "./Reveal";
-import { Scene, Shot } from "./Shot";
+import { type PhoneShot, Scene, Shot } from "./Shot";
 
 interface StoryScene {
   time: string;
   title: string;
   text: string;
   scene: string;
-  shot: { name: string; alt: string; width: number; height: number };
+  shot: { name: string; alt: string; width: number; height: number; phone?: PhoneShot };
 }
 
 const SCENES: StoryScene[] = [
@@ -20,6 +20,7 @@ const SCENES: StoryScene[] = [
       alt: "The add-task box with a date, a time of 8:15 AM and a suggested Money area",
       width: 760,
       height: 156,
+      phone: { name: "composer-phone", width: 328, height: 306 },
     },
   },
   {
@@ -37,13 +38,14 @@ const SCENES: StoryScene[] = [
   {
     time: "Evening",
     title: "See the week",
-    text: "Seven columns, one per day. Tasks with a time come first, in clock order.",
+    text: "The next seven days, one block per day. Tasks with a time come first, in clock order.",
     scene: "scene-evening",
     shot: {
       name: "week-grid",
       alt: "The week grid: seven day columns with a dentist appointment at 9:30 AM on Friday",
       width: 792,
       height: 203,
+      phone: { name: "week-grid-phone", width: 328, height: 279 },
     },
   },
 ];
