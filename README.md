@@ -191,6 +191,11 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 - Only free models, and the code refuses a paid one unless I turn it on on purpose. When one free model is busy, it tries the next.
 - The model only suggests. Every draft goes through a review screen, unticked, because a model can misread a date and text in a photo could try to steer it.
 
+**Landing page v2 (December 18)**
+- I wanted the page to convince, so it now walks through one day with the app (morning by voice, afternoon in focus, evening on the week) and shows every feature with a real screen.
+- The photos behind the screens were made with OpenAI's GPT-Image-2.6 by the Codex designer agent. They only set the scene: no faces, no text, no fake app screens. The screens come from `npm run landing-shots`, a Playwright script that captures the running app.
+- When the free API server is asleep, the demo used to say "Failed to fetch". It now says what is going on and to try again in a minute.
+
 **What the agents got wrong (and the tests caught)**
 - The first color tokens failed WCAG AA contrast. The axe check in the end-to-end tests flagged it, and the muted text got darker.
 - On phones, tapping a task right after adding one missed it: the composer folded and the list jumped. The Playwright phone run caught it.
