@@ -217,4 +217,4 @@ How agents work in this repo: [AGENTS.md](AGENTS.md). Decisions: [docs/DECISIONS
 
 MIT. See [LICENSE](LICENSE).
 
-I'm Vinicius Fernandes, a developer from Rio Grande, Brazil, looking for remote junior fullstack roles. LinkedIn: https://www.linkedin.com/in/viniciusfmk36/
+I'm Vinicius Fernandes, a Senior AI & Backend Engineer based in Rio Grande, Brazil (UTC-3), actively seeking a full-time remote role and available to start immediately. LinkedIn: https://www.linkedin.com/in/viniciusfmk36/
