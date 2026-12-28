@@ -49,6 +49,10 @@ async function translated(page: Page): Promise<string[]> {
 /** Waits for the fake translator to catch up with the last change. */
 const settle = (page: Page) => page.waitForTimeout(120);
 
+/** Fails the test if the stand-in translator never ran, so a pass means something. */
+const expectTranslated = (page: Page) =>
+  expect(page.locator("#root font font").first()).toBeAttached();
+
 test("sign-in screen keeps the right words when switching modes under a translator", async ({
   page,
 }) => {
@@ -58,6 +62,7 @@ test("sign-in screen keeps the right words when switching modes under a translat
   const foot = page.locator(".auth-foot");
   await expect(submit).toHaveText("Log in");
   await settle(page);
+  await expectTranslated(page);
 
   await page.getByRole("button", { name: "Create one" }).click();
   await settle(page);
@@ -78,6 +83,7 @@ test("the app keeps working under a translator", async ({ page, isMobile }) => {
   await page.getByRole("button", { name: "Try the demo" }).first().click();
   await expect(page.locator(".task").first()).toBeVisible();
   await settle(page);
+  await expectTranslated(page);
 
   const title = `Translated ${Date.now()}`;
   await page.getByLabel("Task title").click();
