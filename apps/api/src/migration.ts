@@ -167,19 +167,29 @@ const MIGRATION_LOCK = 4_217_001;
  * CREATE TABLE. (A transaction lock, not a session lock, so it also works
  * through a connection pooler.)
  */
-export async function applyMigrations(pool: Pool): Promise<void> {
+export async function applyMigrations(
+  pool: Pool,
+  { lockTimeout = "10s" }: { lockTimeout?: string } = {},
+): Promise<void> {
   const client = await pool.connect();
+  let broken = false;
   try {
     await client.query("BEGIN");
+    // Give up instead of hanging: the caller answers 503 and tries again later.
+    await client.query("SELECT set_config('lock_timeout', $1, true)", [lockTimeout]);
+    await client.query("SET LOCAL statement_timeout = '30s'");
     await client.query("SELECT pg_advisory_xact_lock($1)", [MIGRATION_LOCK]);
     for (const migration of MIGRATIONS) {
       await client.query(migration.sql);
     }
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+      broken = true;
+    });
     throw error;
   } finally {
-    client.release();
+    // A client whose ROLLBACK failed may still sit in a transaction: drop it.
+    client.release(broken);
   }
 }
