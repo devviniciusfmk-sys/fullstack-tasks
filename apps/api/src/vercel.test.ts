@@ -74,6 +74,20 @@ describe("vercel handler", () => {
     errors.mockRestore();
   });
 
+  it("retries when building the app fails after the migration", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = true;
+    const makeApp = () => {
+      if (fail) throw new Error("bad config");
+      return okApp();
+    };
+    const handler = createHandler({ env, migrate: async () => {}, makeApp, retryAfterMs: 0 });
+    expect((await call(handler)).statusCode).toBe(503);
+    fail = false;
+    expect((await call(handler)).body).toBe("ok");
+    errors.mockRestore();
+  });
+
   it("runs one start for requests that arrive together, and none after that", async () => {
     let finish = () => {};
     const migrate = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));

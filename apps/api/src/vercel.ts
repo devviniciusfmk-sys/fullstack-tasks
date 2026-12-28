@@ -55,18 +55,18 @@ export function createHandler({
     if (app) return Promise.resolve();
     if (!starting) {
       if (now() - failedAt < retryAfterMs) return Promise.reject(new Error("cooling down"));
-      starting = migrate().then(
-        () => {
+      starting = migrate()
+        .then(() => {
           app = makeApp();
-        },
-        (error: unknown) => {
+        })
+        // One catch for both steps: a failing makeApp() is retried like a failing migration.
+        .catch((error: unknown) => {
           failedAt = now();
           starting = null;
           const code = (error as { code?: string }).code ?? "no code";
           console.error(`NextUp API: start failed (${code}), will retry.`);
           throw error;
-        },
-      );
+        });
     }
     return starting;
   }
