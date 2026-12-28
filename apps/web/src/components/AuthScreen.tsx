@@ -26,7 +26,7 @@ export function AuthScreen({ onAuth, onDemo, busy, error }: AuthScreenProps) {
         <div className="auth-form-wrap">
           {busy ? (
             <p role="status" className="auth-status">
-              Opening the demo… the free server can take up to a minute to wake up.
+              Opening the demo…
             </p>
           ) : null}
           {error ? (
