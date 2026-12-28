@@ -32,6 +32,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ### Changed
 - The live database moved from Render to Neon before the Render free plan ends. `render.yaml` no longer sets `DATABASE_URL`.
 
+### Fixed
+- With Chrome's "Translate this page" on, the sign-in screen no longer goes blank when you switch to "Create one", and changing labels and counts (sign-in, sound on/off, copy config, "Add 2 tasks" in the photo dialog, "1 of 2 subtasks done", streak, overdue) no longer stay stale. Text that changes now sits in its own element; `e2e/translate.spec.ts` runs the app under a stand-in translator.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

@@ -189,16 +189,17 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                           <option value="">No area</option>
                           {AREAS.map((a) => (
                             <option key={a} value={a}>
-                              {AREA_LABELS[a]}
-                              {a === row.suggestedArea ? " (suggested)" : ""}
+                              {`${AREA_LABELS[a]}${a === row.suggestedArea ? " (suggested)" : ""}`}
                             </option>
                           ))}
                         </select>
                         <small>
-                          {row.dueDate ? formatDueDate(row.dueDate) : "No date"}
-                          {row.dueTime ? ` ${formatDueTime(row.dueTime)}` : ""} ·{" "}
-                          {PRIORITY_LABELS[row.priority]} priority
-                          {row.notes ? ` · ${row.notes}` : ""}
+                          {[
+                            row.dueDate ? formatDueDate(row.dueDate) : "No date",
+                            row.dueTime ? ` ${formatDueTime(row.dueTime)}` : "",
+                            ` · ${PRIORITY_LABELS[row.priority]} priority`,
+                            row.notes ? ` · ${row.notes}` : "",
+                          ].join("")}
                         </small>
                       </div>
                     </li>
@@ -212,7 +213,7 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                   disabled={saving || chosen.length === 0}
                   onClick={handleAdd}
                 >
-                  Add {chosen.length} {chosen.length === 1 ? "task" : "tasks"}
+                  <span>{`Add ${chosen.length} ${chosen.length === 1 ? "task" : "tasks"}`}</span>
                 </button>
                 <button
                   type="button"
