@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { Pool } from "pg";
+import type { Pool } from "pg";
+import { sharedPool } from "./db.js";
 
 /**
  * Personal access tokens. They let a script or an AI agent (the NextUp MCP
@@ -171,5 +172,5 @@ function rowToToken(row: Record<string, unknown>): AccessToken {
 export function createTokenStore(): TokenStore {
   const url = process.env.DATABASE_URL;
   if (!url) return new MemoryTokenStore();
-  return new PgTokenStore(new Pool({ connectionString: url }));
+  return new PgTokenStore(sharedPool(url));
 }

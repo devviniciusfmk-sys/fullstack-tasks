@@ -60,7 +60,7 @@ So NextUp has one opinion: it picks one task for you, with a rule you can read i
 - **Database:** PostgreSQL 16. Without `DATABASE_URL` the API uses an in-memory store, so you can try it with no database.
 - **Quality:** Vitest + Testing Library, Supertest, Playwright end-to-end with an axe accessibility check, Biome for lint and format.
 - **CI:** GitHub Actions: lint, typecheck, unit tests, build, API tests on a real Postgres, end-to-end tests, docs check.
-- **Hosting:** web on Vercel, API on Render, Postgres on Neon (all free plans).
+- **Hosting:** web and API on Vercel (the API is one function under `/api`), Postgres on Neon (free plans).
 
 ## Architecture
 
@@ -135,7 +135,7 @@ curl -X POST http://localhost:3001/api/tasks \
 curl "http://localhost:3001/api/tasks?status=todo&priority=high" -H "Authorization: Bearer <token>"
 ```
 
-Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET|PATCH /api/auth/me`, `POST /api/auth/demo`, `GET|POST /api/tasks`, `GET /api/tasks/stats`, `GET /api/tasks/trash`, `POST /api/tasks/seed`, `GET|PATCH|DELETE /api/tasks/:id`, `POST /api/tasks/:id/restore`, `DELETE /api/tasks/:id/permanent`. Bad input returns 400, a missing or bad token 401, an unknown id (or another user's task) 404.
+Endpoints: `GET /health` (also `/api/health`), `POST /api/auth/register`, `POST /api/auth/login`, `GET|PATCH /api/auth/me`, `POST /api/auth/demo`, `GET|POST /api/tasks`, `GET /api/tasks/stats`, `GET /api/tasks/trash`, `POST /api/tasks/seed`, `GET|PATCH|DELETE /api/tasks/:id`, `POST /api/tasks/:id/restore`, `DELETE /api/tasks/:id/permanent`. Bad input returns 400, a missing or bad token 401, an unknown id (or another user's task) 404.
 
 ## Tests
 

@@ -144,3 +144,10 @@ Format: context → decision → cost.
 - **Cost:** About 330 KB of WebP photos, loaded lazily except the hero one. The shots must be taken again when the screens change, or the page shows an old app. The scenes are stock-like on purpose; they say nothing about real users.
 - **Decided by:** Vinicius (asked for it), photos by the Codex designer agent, page built by Claude Code
 
+## D21 · The API moves from Render to Vercel, next to the app (2026-12-18)
+
+- **Context:** On December 18 a Render incident stopped free services from starting, and the API answered 502 for hours, so the demo failed with "Failed to fetch". Even on a good day the Render free plan sleeps, and the first visit waits up to a minute. Vinicius chose the free move to Vercel over paying for Render (card "Mover a API para a Vercel").
+- **Decision:** The same Express app runs as one Vercel function in the web project, under `/api` on the same domain. Locally nothing changes: `npm run dev` still starts Express on port 3001. All stores share one small connection pool that closes idle connections after 5 seconds (`attachDatabasePool` from `@vercel/functions`), because many short-lived instances must not exhaust Neon's connections. Migrations take a transaction lock, so instances that start together take turns; a test runs four at once on an empty schema and failed with "duplicate key" before the lock. The function runs in `pdx1`, near the Neon database in Oregon.
+- **Cost:** The API now depends on Vercel's Hobby limits (function time and a 4.5 MB request body; photos are shrunk in the browser first). A cold function still adds a short delay, much less than Render's wake-up. Secrets move to the Vercel project settings, and Vinicius had to paste them there. Render stays configured until the move is checked, then it can be removed.
+- **Decided by:** Vinicius, built by Claude Code
+

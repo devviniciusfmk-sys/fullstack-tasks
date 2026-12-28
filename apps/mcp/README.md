@@ -30,7 +30,7 @@ Claude Desktop, Cursor and other clients that read `mcpServers`:
     "nextup": {
       "command": "node",
       "args": ["/path/to/fullstack-tasks/apps/mcp/dist/index.js"],
-      "env": { "NEXTUP_TOKEN": "nxt_...", "NEXTUP_API_URL": "https://fullstack-tasks-api.onrender.com" }
+      "env": { "NEXTUP_TOKEN": "nxt_...", "NEXTUP_API_URL": "https://nextup.ambern.dev" }
     }
   }
 }
@@ -48,7 +48,7 @@ Codex (`~/.codex/config.toml`):
 [mcp_servers.nextup]
 command = "node"
 args = ["/path/to/fullstack-tasks/apps/mcp/dist/index.js"]
-env = { NEXTUP_TOKEN = "nxt_...", NEXTUP_API_URL = "https://fullstack-tasks-api.onrender.com" }
+env = { NEXTUP_TOKEN = "nxt_...", NEXTUP_API_URL = "https://nextup.ambern.dev" }
 ```
 
 ## Settings
@@ -56,7 +56,7 @@ env = { NEXTUP_TOKEN = "nxt_...", NEXTUP_API_URL = "https://fullstack-tasks-api.
 | Variable | Default | |
 |---|---|---|
 | `NEXTUP_TOKEN` | none, required | A personal access token (`nxt_...`) |
-| `NEXTUP_API_URL` | `https://fullstack-tasks-api.onrender.com` | Your API. Must be `https://`; `http://` only for localhost (e.g. `http://localhost:3001` in dev) |
+| `NEXTUP_API_URL` | `https://nextup.ambern.dev` | Your API. Must be `https://`; `http://` only for localhost (e.g. `http://localhost:3001` in dev) |
 | `NEXTUP_TIMEOUT_MS` | `60000` | The free API can take ~50 s to wake up |
 
 ## Safety

@@ -1,4 +1,5 @@
-import { Pool } from "pg";
+import type { Pool } from "pg";
+import { sharedPool } from "./db.js";
 import type { User } from "./types.js";
 
 export interface UserStore {
@@ -103,5 +104,5 @@ function rowToUser(row: Record<string, unknown>): User {
 export function createUserStore(): UserStore {
   const url = process.env.DATABASE_URL;
   if (!url) return new MemoryUserStore();
-  return new PgUserStore(new Pool({ connectionString: url }));
+  return new PgUserStore(sharedPool(url));
 }

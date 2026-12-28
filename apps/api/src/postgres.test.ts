@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
+import { sharedPool } from "./db.js";
 import { applyMigrations } from "./migration.js";
 import { PgTaskStore } from "./store.js";
 import { hashToken, MAX_TOKENS_PER_USER, PgTokenStore } from "./tokens.js";
 import { PgDailyLimit } from "./usage.js";
 import { PgUserStore } from "./users.js";
+import { createHandler } from "./vercel.js";
 
 // The other API tests use the in-memory stores. This file runs the same
 // main flow against a real Postgres, so the SQL is tested too. It only runs
@@ -241,5 +243,104 @@ describe.skipIf(!url)("API on Postgres", () => {
     expect(results.filter((r) => r.status === 409)).toHaveLength(5);
     const list = await request(app).get("/api/auth/tokens").set(bearer(jwt));
     expect(list.body).toHaveLength(MAX_TOKENS_PER_USER);
+  });
+});
+
+describe.skipIf(!url)("migrations on Postgres", () => {
+  it("lets several instances start at once on an empty database", async () => {
+    // A fresh schema stands in for a new database; four pools act like four
+    // serverless instances that all run the migrations on their first request.
+    const schema = `mig_${randomUUID().replaceAll("-", "")}`;
+    const admin = new Pool({ connectionString: url });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const instances = Array.from(
+      { length: 4 },
+      () => new Pool({ connectionString: url, options: `-c search_path=${schema}` }),
+    );
+    try {
+      await Promise.all(instances.map((p) => applyMigrations(p)));
+      const tables = await admin.query(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ORDER BY 1",
+        [schema],
+      );
+      expect(tables.rows.map((r) => r.table_name)).toEqual([
+        "access_tokens",
+        "tasks",
+        "usage_counts",
+        "users",
+      ]);
+      // A column from the last migration, so a half-run list would fail here.
+      const dueTime = await admin.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'tasks' AND column_name = 'due_time'",
+        [schema],
+      );
+      expect(dueTime.rowCount).toBe(1);
+    } finally {
+      await Promise.all(instances.map((p) => p.end()));
+      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+      await admin.end();
+    }
+  });
+});
+
+describe.skipIf(!url)("the Vercel start on Postgres", () => {
+  it("answers 503 while another instance holds the lock, then serves once it is free", async () => {
+    const schema = `mig_${randomUUID().replaceAll("-", "")}`;
+    const admin = new Pool({ connectionString: url });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const instance = new Pool({ connectionString: url, options: `-c search_path=${schema}` });
+    const holder = await admin.connect();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await holder.query("BEGIN");
+      await holder.query("SELECT pg_advisory_xact_lock(4217001)");
+      const handler = createHandler({
+        env: { DATABASE_URL: "set", JWT_SECRET: "set" },
+        migrate: () => applyMigrations(instance, { lockTimeout: "200ms" }),
+        makeApp: () => (_req, res) => res.end("ok"),
+        retryAfterMs: 0,
+      });
+      const res = {
+        statusCode: 200,
+        body: "",
+        setHeader() {},
+        end(b?: string) {
+          res.body = b ?? "";
+        },
+      };
+      // biome-ignore lint/suspicious/noExplicitAny: a minimal stand-in for ServerResponse
+      await handler({} as any, res as any);
+      expect(res.statusCode).toBe(503);
+
+      await holder.query("COMMIT");
+      res.statusCode = 200;
+      // biome-ignore lint/suspicious/noExplicitAny: a minimal stand-in for ServerResponse
+      await handler({} as any, res as any);
+      expect(res.body).toBe("ok");
+    } finally {
+      errors.mockRestore();
+      holder.release();
+      await instance.end();
+      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+      await admin.end();
+    }
+  });
+
+  it("survives the server closing an idle pooled connection", async () => {
+    const pool = sharedPool(`${url}?idle_test=1`);
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const pid = (await pool.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+      const admin = new Pool({ connectionString: url });
+      await admin.query("SELECT pg_terminate_backend($1)", [pid]);
+      await admin.end();
+      await vi.waitFor(() => expect(errors).toHaveBeenCalled());
+      expect(errors.mock.calls[0][0]).toContain("57P01");
+      // The next query opens a new connection.
+      expect((await pool.query("SELECT 1 AS one")).rows[0].one).toBe(1);
+    } finally {
+      errors.mockRestore();
+      await pool.end();
+    }
   });
 });

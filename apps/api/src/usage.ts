@@ -1,4 +1,5 @@
-import { Pool } from "pg";
+import type { Pool } from "pg";
+import { sharedPool } from "./db.js";
 
 /**
  * A daily cap per account for features that spend a shared free quota
@@ -66,5 +67,5 @@ export class PgDailyLimit implements DailyLimit {
 export function createDailyLimit(kind: string, max: number): DailyLimit {
   const url = process.env.DATABASE_URL;
   if (!url) return new MemoryDailyLimit(max);
-  return new PgDailyLimit(new Pool({ connectionString: url }), kind, max);
+  return new PgDailyLimit(sharedPool(url), kind, max);
 }

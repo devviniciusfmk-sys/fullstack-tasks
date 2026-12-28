@@ -1,4 +1,5 @@
-import { Pool } from "pg";
+import type { Pool } from "pg";
+import { sharedPool } from "./db.js";
 import {
   buildDaySeries,
   computeStreak,
@@ -447,5 +448,5 @@ export class PgTaskStore implements TaskStore {
 export function createStore(): TaskStore {
   const url = process.env.DATABASE_URL;
   if (!url) return new MemoryTaskStore();
-  return new PgTaskStore(new Pool({ connectionString: url }));
+  return new PgTaskStore(sharedPool(url));
 }

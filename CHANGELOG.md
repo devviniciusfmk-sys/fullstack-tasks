@@ -4,6 +4,10 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Changed
+- The API runs on Vercel next to the app, under `/api` on the same domain, instead of on Render's free plan. The MCP server now defaults to `https://nextup.ambern.dev`.
+- One shared Postgres pool for all stores, and migrations that take a lock so several instances can start at once.
+
 ### Added
 - Landing page v2: "A day with NextUp" (three scenes, each with a real screen from the app), every feature with a real capture, and a "Built by" section. Mood photos are generated and never show the app.
 - `npm run landing-shots`: takes the landing's product shots from the running app at 2x.

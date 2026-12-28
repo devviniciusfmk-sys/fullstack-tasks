@@ -9,8 +9,11 @@ import type {
   TaskStatus,
 } from "./types";
 
+// In production the API runs on the same domain, under /api (see apps/web/api).
+// In development it is the separate Express server on port 3001.
 export const API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3001";
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.PROD ? "" : "http://localhost:3001");
 
 const TOKEN_KEY = "fullstack-tasks-token";
 const EMAIL_KEY = "fullstack-tasks-email";
@@ -58,7 +61,7 @@ export interface TaskFilters {
 
 /** Shown when the API does not answer at all (offline, or the free server is asleep). */
 export const SERVER_UNREACHABLE =
-  "Can't reach the NextUp server right now. The free server sleeps when nobody uses it, so the first try can take up to a minute. Try again.";
+  "Can't reach the NextUp server right now. Check your connection and try again in a moment.";
 
 /** fetch, but a network failure becomes a sentence a person can act on. */
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {

@@ -119,7 +119,7 @@ flowchart LR
 
 ## Live demo
 
-Live: the frontend runs on Vercel, the API on Render and Postgres on Neon, with `DATABASE_URL` and `JWT_SECRET` set on the host. The README's Live demo section holds the link. The Render free plan sleeps after inactivity, so the first request after a while can take up to a minute to wake up.
+Live: the frontend and the API run on one Vercel project, and Postgres on Neon. The API is the same Express app as in development, wrapped as one Vercel function (`apps/web/api/index.ts` → `apps/api/src/vercel.ts`) and served from the same domain under `/api`, so the browser needs no CORS and no API URL. The project's root directory is `apps/web`, so `apps/web/vercel.json` installs the whole workspace from the repo root; otherwise the function ships without the API's packages (`express`, `pg`). A new function instance runs the migrations once, under a Postgres lock, before its first request. If that fails (the lock is busy for 10 seconds, the database is waking up), the request gets a 503 and a later request tries again; the failure is not kept. Without `DATABASE_URL` or `JWT_SECRET` the function answers 503 instead of falling back to the in-memory store, which would lose data. The shared pool listens for errors, so the server closing an idle connection does not crash the process. `DATABASE_URL`, `JWT_SECRET`, `OPENROUTER_API_KEY` and `GROQ_API_KEY` are set in the Vercel project settings only. `render.yaml` still describes the old Render service, kept as a fallback until the move is checked.
 
 ## Testing
 

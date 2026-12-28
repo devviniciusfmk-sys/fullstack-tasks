@@ -26,6 +26,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "/index.html",
+        // /api is the server, not a page of the app.
+        navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
       },
     }),
