@@ -119,7 +119,7 @@ flowchart LR
 
 ## Live demo
 
-Live: the frontend and the API run on one Vercel project, and Postgres on Neon. The API is the same Express app as in development, wrapped as one Vercel function (`apps/web/api/index.ts` → `apps/api/src/vercel.ts`) and served from the same domain under `/api`, so the browser needs no CORS and no API URL. A new function instance runs the migrations once, under a Postgres lock, before its first request. `DATABASE_URL`, `JWT_SECRET`, `OPENROUTER_API_KEY` and `GROQ_API_KEY` are set in the Vercel project settings only. `render.yaml` still describes the old Render service, kept as a fallback until the move is checked.
+Live: the frontend and the API run on one Vercel project, and Postgres on Neon. The API is the same Express app as in development, wrapped as one Vercel function (`apps/web/api/index.ts` → `apps/api/src/vercel.ts`) and served from the same domain under `/api`, so the browser needs no CORS and no API URL. The project's root directory is `apps/web`, so `apps/web/vercel.json` installs the whole workspace from the repo root; otherwise the function ships without the API's packages (`express`, `pg`). A new function instance runs the migrations once, under a Postgres lock, before its first request. `DATABASE_URL`, `JWT_SECRET`, `OPENROUTER_API_KEY` and `GROQ_API_KEY` are set in the Vercel project settings only. `render.yaml` still describes the old Render service, kept as a fallback until the move is checked.
 
 ## Testing
 
