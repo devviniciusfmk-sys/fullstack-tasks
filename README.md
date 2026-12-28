@@ -135,7 +135,7 @@ curl -X POST http://localhost:3001/api/tasks \
 curl "http://localhost:3001/api/tasks?status=todo&priority=high" -H "Authorization: Bearer <token>"
 ```
 
-Endpoints: `GET /health`, `POST /api/auth/register`, `POST /api/auth/login`, `GET|PATCH /api/auth/me`, `POST /api/auth/demo`, `GET|POST /api/tasks`, `GET /api/tasks/stats`, `GET /api/tasks/trash`, `POST /api/tasks/seed`, `GET|PATCH|DELETE /api/tasks/:id`, `POST /api/tasks/:id/restore`, `DELETE /api/tasks/:id/permanent`. Bad input returns 400, a missing or bad token 401, an unknown id (or another user's task) 404.
+Endpoints: `GET /health` (also `/api/health`), `POST /api/auth/register`, `POST /api/auth/login`, `GET|PATCH /api/auth/me`, `POST /api/auth/demo`, `GET|POST /api/tasks`, `GET /api/tasks/stats`, `GET /api/tasks/trash`, `POST /api/tasks/seed`, `GET|PATCH|DELETE /api/tasks/:id`, `POST /api/tasks/:id/restore`, `DELETE /api/tasks/:id/permanent`. Bad input returns 400, a missing or bad token 401, an unknown id (or another user's task) 404.
 
 ## Tests
 

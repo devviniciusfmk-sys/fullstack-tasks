@@ -43,7 +43,8 @@ export function createApp(
     voiceRouter(transcriber, limits.voice),
   );
   app.use(express.json());
-  app.get("/health", (_req, res) => {
+  // /api/health is the same check under /api, the only path routed to the API on Vercel.
+  app.get(["/health", "/api/health"], (_req, res) => {
     res.json({ status: "ok" });
   });
   // Which optional features this server has, so the app can hide a button.
