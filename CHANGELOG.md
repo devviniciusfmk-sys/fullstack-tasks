@@ -28,6 +28,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 ### Changed
 - The live database moved from Render to Neon before the Render free plan ends. `render.yaml` no longer sets `DATABASE_URL`.
 
+### Fixed
+- With Chrome's "Translate this page" on, the sign-in screen no longer goes blank when you switch to "Create one", and changing labels (sign-in, sound on/off, copy config) no longer stay stale. Text that changes now sits in its own element; `e2e/translate.spec.ts` runs the app under a stand-in translator.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
@@ -52,7 +55,6 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - Quick add stays folded to one line until first used. Text fields and priority rings meet 3:1 contrast. Touch targets are 44px on phones.
 
 ### Fixed
-- With Chrome's "Translate this page" on, the app no longer goes blank after the first click. The translator swaps text nodes React still points to; a small guard in `translateGuard.ts` lets React carry on.
 - A refused create no longer clears what you typed, and the error stays visible.
 - A failed status change rolls back instead of showing a task as done.
 - Completed view, its count and "Clear completed" now use the same list.

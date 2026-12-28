@@ -21,6 +21,7 @@ Read this before you change anything.
 ## Code map
 
 - `apps/web/src/components/Workspace.tsx`: the signed-in screen. `hooks/useTasks.ts`: all data and API calls. `views.ts`: pure grouping, keep it pure and tested.
+- Text that changes (a label that flips, a count) goes in its own element, never next to other children: `<span>{on ? "Sound off" : "Sound on"}</span>`. Chrome's page translator breaks loose text nodes; `e2e/translate.spec.ts` checks it.
 - `apps/web/src/styles/tokens.css`: colors and fonts. Use the tokens; do not add hex colors in components. Text must keep 4.5:1 contrast (the e2e axe check fails otherwise).
 - `apps/api/src/store.ts` / `users.ts`: the only code that talks to the database. Change the Postgres and the in-memory store together.
 - SQL migrations live twice: `apps/api/src/migrations/*.sql` and `migration.ts`. Change both, keep them idempotent.
