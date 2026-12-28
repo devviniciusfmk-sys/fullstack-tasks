@@ -59,7 +59,22 @@ export interface TaskFilters {
   q?: string;
 }
 
+/** Shown when the API does not answer at all (offline, or the free server is asleep). */
+export const SERVER_UNREACHABLE =
+  "Can't reach the NextUp server right now. Check your connection and try again in a moment.";
+
+/** fetch, but a network failure becomes a sentence a person can act on. */
+async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(SERVER_UNREACHABLE);
+  }
+}
+
 async function handle<T>(res: Response): Promise<T> {
+  // 502–504 come from the host, not from our API: same advice as no answer.
+  if (res.status >= 502 && res.status <= 504) throw new Error(SERVER_UNREACHABLE);
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(body?.error ?? `Request failed (${res.status}).`);
@@ -78,7 +93,7 @@ async function postAuth(
   password: string,
   displayName?: string,
 ): Promise<AuthResponse> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await apiFetch(`${API_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, displayName }),
@@ -100,13 +115,13 @@ export function login(email: string, password: string): Promise<AuthResponse> {
 
 /** The logged-in user's profile (display name + email). */
 export async function fetchMe(): Promise<PublicUser> {
-  const res = await fetch(`${API_URL}/api/auth/me`, { headers: authHeaders() });
+  const res = await apiFetch(`${API_URL}/api/auth/me`, { headers: authHeaders() });
   return handle<PublicUser>(res);
 }
 
 /** Saves a new display name (empty string clears it) and returns the profile. */
 export async function updateDisplayName(displayName: string): Promise<PublicUser> {
-  const res = await fetch(`${API_URL}/api/auth/me`, {
+  const res = await apiFetch(`${API_URL}/api/auth/me`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ displayName }),
@@ -121,13 +136,13 @@ export async function fetchTaskStats(): Promise<ProductivityStats> {
   const today = todayString();
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const params = new URLSearchParams({ days: "14", today, tz });
-  const res = await fetch(`${API_URL}/api/tasks/stats?${params}`, { headers: authHeaders() });
+  const res = await apiFetch(`${API_URL}/api/tasks/stats?${params}`, { headers: authHeaders() });
   return handle<ProductivityStats>(res);
 }
 
 /** One click, no password: logs into the shared demo account (demo@fullstack-tasks.app). */
 export async function enterDemo(): Promise<AuthResponse> {
-  const res = await fetch(`${API_URL}/api/auth/demo`, {
+  const res = await apiFetch(`${API_URL}/api/auth/demo`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ today: todayString() }),
@@ -137,7 +152,7 @@ export async function enterDemo(): Promise<AuthResponse> {
 
 /** Loads the starter tasks into the logged-in account, only when the list is empty. */
 export async function seedExampleTasks(): Promise<Task[]> {
-  const res = await fetch(`${API_URL}/api/tasks/seed`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/seed`, {
     method: "POST",
     headers: authHeaders(),
   });
@@ -150,7 +165,7 @@ export async function fetchTasks(filters: TaskFilters = {}): Promise<Task[]> {
   if (filters.priority) params.set("priority", filters.priority);
   if (filters.q) params.set("q", filters.q);
   const query = params.toString();
-  const res = await fetch(`${API_URL}/api/tasks${query ? `?${query}` : ""}`, {
+  const res = await apiFetch(`${API_URL}/api/tasks${query ? `?${query}` : ""}`, {
     headers: authHeaders(),
   });
   return handle<Task[]>(res);
@@ -167,7 +182,7 @@ export async function createTask(input: {
   repeat?: RepeatRule;
   area?: TaskArea | null;
 }): Promise<Task> {
-  const res = await fetch(`${API_URL}/api/tasks`, {
+  const res = await apiFetch(`${API_URL}/api/tasks`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(input),
@@ -188,7 +203,7 @@ export async function updateTask(
     area?: TaskArea | null;
   },
 ): Promise<Task> {
-  const res = await fetch(`${API_URL}/api/tasks/${id}`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(input),
@@ -197,7 +212,7 @@ export async function updateTask(
 }
 
 export async function deleteTask(id: number): Promise<void> {
-  const res = await fetch(`${API_URL}/api/tasks/${id}`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/${id}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
@@ -209,13 +224,13 @@ export async function deleteTask(id: number): Promise<void> {
 
 /** Trashed tasks, newest first. */
 export async function fetchTrash(): Promise<Task[]> {
-  const res = await fetch(`${API_URL}/api/tasks/trash`, { headers: authHeaders() });
+  const res = await apiFetch(`${API_URL}/api/tasks/trash`, { headers: authHeaders() });
   return handle<Task[]>(res);
 }
 
 /** Brings a trashed task (and its subtasks) back to the list. */
 export async function restoreTask(id: number): Promise<Task> {
-  const res = await fetch(`${API_URL}/api/tasks/${id}/restore`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/${id}/restore`, {
     method: "POST",
     headers: authHeaders(),
   });
@@ -224,7 +239,7 @@ export async function restoreTask(id: number): Promise<Task> {
 
 /** Deletes a trashed task permanently. */
 export async function purgeTask(id: number): Promise<void> {
-  const res = await fetch(`${API_URL}/api/tasks/${id}/permanent`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/${id}/permanent`, {
     method: "DELETE",
     headers: authHeaders(),
   });
@@ -245,13 +260,13 @@ export interface AccessToken {
 
 /** Tokens that let an AI agent (the NextUp MCP server) use this account. */
 export async function fetchAccessTokens(): Promise<AccessToken[]> {
-  const res = await fetch(`${API_URL}/api/auth/tokens`, { headers: authHeaders() });
+  const res = await apiFetch(`${API_URL}/api/auth/tokens`, { headers: authHeaders() });
   return handle<AccessToken[]>(res);
 }
 
 /** Creates a token. The plain `token` comes back only in this response. */
 export async function createAccessToken(name: string): Promise<AccessToken & { token: string }> {
-  const res = await fetch(`${API_URL}/api/auth/tokens`, {
+  const res = await apiFetch(`${API_URL}/api/auth/tokens`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ name }),
@@ -260,7 +275,7 @@ export async function createAccessToken(name: string): Promise<AccessToken & { t
 }
 
 export async function revokeAccessToken(id: number): Promise<void> {
-  const res = await fetch(`${API_URL}/api/auth/tokens/${id}`, {
+  const res = await apiFetch(`${API_URL}/api/auth/tokens/${id}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
@@ -272,14 +287,14 @@ export async function fetchFeatures(): Promise<{
   photoImport: boolean;
   voiceTranscribe?: boolean;
 }> {
-  const res = await fetch(`${API_URL}/api/features`);
+  const res = await apiFetch(`${API_URL}/api/features`);
   return handle<{ photoImport: boolean; voiceTranscribe?: boolean }>(res);
 }
 
 /** Sends a short voice clip to the API, which turns it into text. Nothing is saved. */
 export async function transcribeClip(clip: Blob): Promise<string> {
   const lang = encodeURIComponent(navigator.language || "en");
-  const res = await fetch(`${API_URL}/api/tasks/from-voice?lang=${lang}`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/from-voice?lang=${lang}`, {
     method: "POST",
     headers: { "Content-Type": clip.type || "audio/webm", ...authHeaders() },
     body: clip,
@@ -298,7 +313,7 @@ export interface TaskDraft {
 
 /** Sends a photo to the API, which asks a vision model for task drafts. Nothing is saved. */
 export async function readPhoto(image: string): Promise<TaskDraft[]> {
-  const res = await fetch(`${API_URL}/api/tasks/from-photo`, {
+  const res = await apiFetch(`${API_URL}/api/tasks/from-photo`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ image, today: todayString() }),

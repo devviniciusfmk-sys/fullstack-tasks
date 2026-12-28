@@ -137,6 +137,13 @@ Format: context → decision → cost.
 - **Cost:** The app now depends on that DNS record too; if the domain lapses, the custom link dies (the Vercel one stays). Only the CNAME was added: the mail records of ambern.dev were not touched.
 - **Decided by:** Vinicius, set up by Claude Code
 
+## D20 · Generated photos set the mood, real captures show the app (2026-12-18)
+
+- **Context:** Vinicius found the landing page too plain to convince anyone and asked for a person, better design and images from OpenAI's new image model (GPT-Image-2.6). A generated image of the app would be a fake screenshot, and a generated person next to a quote would be a fake customer.
+- **Decision:** Four generated photos (a desk, a morning walk, an afternoon at work, an evening on the sofa) only set the scene: no faces, no text, no screens. Every screen on the page is a real capture taken by `npm run landing-shots` from the running app. The only named person is me, in "Built by". "Failed to fetch" also became a plain sentence: the free API server sleeps, and the first try can take up to a minute.
+- **Cost:** About 330 KB of WebP photos, loaded lazily except the hero one. The shots must be taken again when the screens change, or the page shows an old app. The scenes are stock-like on purpose; they say nothing about real users.
+- **Decided by:** Vinicius (asked for it), photos by the Codex designer agent, page built by Claude Code
+
 ## D21 · The API moves from Render to Vercel, next to the app (2026-12-18)
 
 - **Context:** On December 18 a Render incident stopped free services from starting, and the API answered 502 for hours, so the demo failed with "Failed to fetch". Even on a good day the Render free plan sleeps, and the first visit waits up to a minute. Vinicius chose the free move to Vercel over paying for Render (card "Mover a API para a Vercel").
