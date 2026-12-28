@@ -194,10 +194,12 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                           ))}
                         </select>
                         <small>
-                          {row.dueDate ? formatDueDate(row.dueDate) : "No date"}
-                          {row.dueTime ? ` ${formatDueTime(row.dueTime)}` : ""} ·{" "}
-                          {PRIORITY_LABELS[row.priority]} priority
-                          {row.notes ? ` · ${row.notes}` : ""}
+                          {[
+                            row.dueDate ? formatDueDate(row.dueDate) : "No date",
+                            row.dueTime ? ` ${formatDueTime(row.dueTime)}` : "",
+                            ` · ${PRIORITY_LABELS[row.priority]} priority`,
+                            row.notes ? ` · ${row.notes}` : "",
+                          ].join("")}
                         </small>
                       </div>
                     </li>
@@ -211,7 +213,7 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                   disabled={saving || chosen.length === 0}
                   onClick={handleAdd}
                 >
-                  Add {chosen.length} {chosen.length === 1 ? "task" : "tasks"}
+                  <span>{`Add ${chosen.length} ${chosen.length === 1 ? "task" : "tasks"}`}</span>
                 </button>
                 <button
                   type="button"

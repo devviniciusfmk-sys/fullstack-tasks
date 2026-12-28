@@ -211,7 +211,7 @@ function SubtaskForm({
       className="subtask-form"
     >
       <label htmlFor={`subtask-${parent.id}`} className="sr-only">
-        Subtask for {parent.title}
+        {`Subtask for ${parent.title}`}
       </label>
       <input
         className="input"
@@ -304,7 +304,7 @@ function TaskRow({ task, subtasks, focusCount, highlighted, ...actions }: RowPro
             {subtasks.length > 0 ? (
               <span>
                 <ListChecks className="i i-xs" aria-hidden="true" />
-                {subDone} of {subtasks.length} subtasks done
+                <span>{`${subDone} of ${subtasks.length} subtasks done`}</span>
               </span>
             ) : null}
             {focusCount > 0 ? (

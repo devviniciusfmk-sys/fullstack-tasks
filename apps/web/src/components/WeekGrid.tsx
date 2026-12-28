@@ -94,7 +94,7 @@ export function WeekGrid({
         ) : null}
         {overdueCount > 0 && offset === 0 ? (
           <button type="button" className="week-overdue" onClick={onShowOverdue}>
-            {overdueCount} overdue
+            {`${overdueCount} overdue`}
           </button>
         ) : null}
       </div>

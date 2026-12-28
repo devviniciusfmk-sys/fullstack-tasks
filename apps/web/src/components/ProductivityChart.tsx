@@ -53,7 +53,7 @@ export function ProductivityChart({ stats }: ProductivityChartProps) {
         {stats.streak > 0 ? (
           <span className="streak-badge">
             <Flame className="i i-xs" aria-hidden="true" />
-            {stats.streak}-day streak
+            <span>{`${stats.streak}-day streak`}</span>
           </span>
         ) : null}
       </div>
