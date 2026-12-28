@@ -26,10 +26,10 @@ function fakeTranslator() {
     }
   };
   let queued = false;
+  // The whole body, so dialogs mounted outside #root get translated too.
   const run = () => {
     queued = false;
-    const root = document.getElementById("root");
-    if (root) swap(root);
+    swap(document.body);
   };
   new MutationObserver(() => {
     if (!queued) {
@@ -46,8 +46,18 @@ async function translated(page: Page): Promise<string[]> {
   return errors;
 }
 
-/** Waits for the fake translator to catch up with the last change. */
-const settle = (page: Page) => page.waitForTimeout(120);
+/** Waits until the fake translator has caught up: no visible text left untranslated. */
+const settle = (page: Page) =>
+  page.waitForFunction(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode as Text;
+      const tag = text.parentElement?.tagName ?? "";
+      if (text.data.trim() && !["SCRIPT", "STYLE", "NOSCRIPT", "TEXTAREA", "FONT"].includes(tag))
+        return false;
+    }
+    return true;
+  });
 
 /** Fails the test if the stand-in translator never ran, so a pass means something. */
 const expectTranslated = (page: Page) =>
@@ -95,7 +105,18 @@ test("the app keeps working under a translator", async ({ page, isMobile }) => {
   await expect(row).toBeVisible();
   await settle(page);
 
-  await row.getByRole("checkbox").click();
+  // A subtask: its "x of y" count must follow the checkbox.
+  await row.getByRole("button", { name: `Add a subtask to ${title}` }).click();
+  await page.getByPlaceholder("Add a step and press Enter").fill("First step");
+  await page.getByPlaceholder("Add a step and press Enter").press("Enter");
+  await page.getByPlaceholder("Add a step and press Enter").press("Escape");
+  await settle(page);
+  await expect(row).toContainText("0 of 1 subtasks done");
+  await page.getByRole("checkbox", { name: 'Mark "First step" as done' }).click();
+  await settle(page);
+  await expect(row).toContainText("1 of 1 subtasks done");
+
+  await row.getByRole("checkbox").first().click();
   await settle(page);
   await expect(page.getByRole("region", { name: "Done today" })).toContainText(title);
 
