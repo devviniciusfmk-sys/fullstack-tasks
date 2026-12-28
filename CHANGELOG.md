@@ -52,6 +52,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - Quick add stays folded to one line until first used. Text fields and priority rings meet 3:1 contrast. Touch targets are 44px on phones.
 
 ### Fixed
+- With Chrome's "Translate this page" on, the app no longer goes blank after the first click. The translator swaps text nodes React still points to; a small guard in `translateGuard.ts` lets React carry on.
 - A refused create no longer clears what you typed, and the error stays visible.
 - A failed status change rolls back instead of showing a task as done.
 - Completed view, its count and "Clear completed" now use the same list.
