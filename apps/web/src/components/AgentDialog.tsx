@@ -185,7 +185,7 @@ export function AgentDialog({ onClose }: AgentDialogProps) {
               <div className="agent-actions">
                 <button type="button" className="btn btn-primary" onClick={copySnippet}>
                   {copied ? <Check className="i i-sm" /> : <Copy className="i i-sm" />}
-                  {copied ? "Copied" : "Copy config"}
+                  <span>{copied ? "Copied" : "Copy config"}</span>
                 </button>
                 <span className="agent-hint">
                   Change the path to where you cloned the repo, then run <code>npm run build</code>.

@@ -189,8 +189,7 @@ export function PhotoImport({ onCreate, onClose }: PhotoImportProps) {
                           <option value="">No area</option>
                           {AREAS.map((a) => (
                             <option key={a} value={a}>
-                              {AREA_LABELS[a]}
-                              {a === row.suggestedArea ? " (suggested)" : ""}
+                              {`${AREA_LABELS[a]}${a === row.suggestedArea ? " (suggested)" : ""}`}
                             </option>
                           ))}
                         </select>

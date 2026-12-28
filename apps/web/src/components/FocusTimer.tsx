@@ -338,7 +338,7 @@ export function FocusTimer({
           aria-label={muted ? "Unmute timer sound" : "Mute timer sound"}
         >
           {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-          {muted ? "Sound off" : "Sound on"}
+          <span>{muted ? "Sound off" : "Sound on"}</span>
         </button>
         <button
           type="button"

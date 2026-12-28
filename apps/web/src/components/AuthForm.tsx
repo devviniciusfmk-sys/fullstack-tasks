@@ -107,17 +107,18 @@ export function AuthForm({ onAuth, onDemo }: AuthFormProps) {
           ) : (
             <UserPlus className="i i-sm ia-pop" aria-hidden="true" />
           )}
-          {mode === "login" ? "Log in" : "Create account"}
+          {/* Text that changes sits in its own span, so a page translator can't break it. */}
+          <span>{mode === "login" ? "Log in" : "Create account"}</span>
         </button>
       </form>
       <p className="auth-foot">
-        {mode === "login" ? "No account yet? " : "Already have an account? "}
+        <span>{mode === "login" ? "No account yet? " : "Already have an account? "}</span>
         <button
           type="button"
           className="link"
           onClick={() => setMode(mode === "login" ? "register" : "login")}
         >
-          {mode === "login" ? "Create one" : "Log in"}
+          <span>{mode === "login" ? "Create one" : "Log in"}</span>
         </button>
       </p>
       <p className="auth-fine">
