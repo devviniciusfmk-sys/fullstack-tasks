@@ -15,7 +15,7 @@ A 20 second tour, made with Remotion from real screenshots ([source](video/)):
 
 ## The problem
 
-I kept opening my task list and not knowing where to start. A long list shows everything I could do, but not what I should do now. I also wanted a project in the stack that junior fullstack jobs ask for (React, Node, Postgres, tests, CI), built the way a real team would build it.
+I kept opening my task list and not knowing where to start. A long list shows everything I could do, but not what I should do now. I also wanted a project in the stack that fullstack jobs ask for (React, Node, Postgres, tests, CI), built the way a real team would build it.
 
 So NextUp has one opinion: it picks one task for you, with a rule you can read in one sentence (highest priority first, finish what you started, then the oldest), and it tells you the reason in plain words.
 
@@ -175,7 +175,7 @@ I build my projects with a small team of AI agents. I plan, decide and check. Th
 - Every screenshot here is the real app, taken by `npm run screenshots` (Playwright) from the running dev server, so they can be redone after any change.
 
 **Landing page and motion (December 16)**
-- I asked for a landing page that a junior would not make, animated icons and a real logo. The logo is a check mark whose long stroke turns into an arrow: done, and on to the next one.
+- I asked for a senior-level landing page, animated icons and a real logo. The logo is a check mark whose long stroke turns into an arrow: done, and on to the next one.
 - The hero is not a video or a screenshot. It is a small HTML copy of the app that plays the main loop once and stops, with a Replay button, so it stays sharp and follows dark mode.
 - A design review by another model (Grok, with measurements from a Codex designer) scored the first landing 8 of 12. The 10 blocking notes are applied: the hero no longer loops, entrances are 400 ms, nothing moves with "reduce motion", animations use only transform and opacity, every tap target on a phone is 44 px, and the title says what the app does instead of a gradient slogan.
 - The animation library only loads on the landing page. Signed-in users never download it.
